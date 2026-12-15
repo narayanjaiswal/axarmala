@@ -1,0 +1,1 @@
+'use client';export function Logout(){return <button className="btn-secondary" onClick={async()=>{await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});location.href='/au'}}>Sign out</button>}

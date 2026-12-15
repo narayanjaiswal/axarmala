@@ -1,6 +1,6 @@
 # Netlify configuration for the Axarmala Next.js application.
 # Use Netlify's Next.js runtime for SSR, API routes,
-# and the country selection middleware. Do not add a SPA redirect to /index.html.
+# and the storefront middleware. Do not add a SPA redirect to /index.html.
 [build]
   command = "npm run build"
   publish = ".next"

@@ -4,4 +4,3 @@ export const DEFAULT_COUNTRIES = [
 {code:'ca',name:'Canada',currency:'cad'}, {code:'nz',name:'New Zealand',currency:'nzd'},
 {code:'sg',name:'Singapore',currency:'sgd'}] as const;
 export function money(amount:number,currency:string,country='au'){return new Intl.NumberFormat(country==='in'?'en-IN':country==='au'?'en-AU':'en-US',{style:'currency',currency:currency.toUpperCase()}).format(amount/100)}
-export function countryGuess(header: string | null){const guess=header?.toLowerCase();return DEFAULT_COUNTRIES.some(c=>c.code===guess)?guess!:'au'}

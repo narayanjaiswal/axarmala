@@ -22,7 +22,9 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 ### Important operational notes
 - **No payment without a PDF**: checkout requires published products with a stored PDF file.
 - Prices are stored as integer *minor units*. The default included currencies use 2 decimal places. For zero-decimal currencies, adapt the pricing code before enabling them. Stripe has special cases for some currencies.
-- Country selection uses Vercel or Cloudflare headers for the initial redirect with Australian fallback. Country paths and prices are determined by the **URL**, not the IP. Only enabled countries work. For country codes not in the initial edge map, visitors can use direct URLs or the country selector after enabling.
+- The storefront country is detected automatically and is read-only for visitors. On Netlify it comes from the `x-nf-geo` / `x-country` geolocation headers (Vercel and Cloudflare headers are also understood). Visitors from countries without an enabled storefront, or whose location is unknown, get the United States (USD) storefront. Opening another country's URL redirects to the visitor's own storefront, and checkout always charges in the detected storefront.
+- When a product has no price for the visitor's country, its US (USD) price is shown and charged instead, labelled "Price in USD".
+- The header search box suggests products as you type (name, description, subject and format such as "worksheet" or "e-book") and supports arrow keys, Enter and Escape. Enter without a highlighted suggestion opens the full results on the shop page.
 - The store supports logged-in purchases, rather than guest checkout; this ensures downloads are linked to the account that paid.
 - Cover images use the public `product-covers` storage bucket; PDFs stay in the private `digital-products` bucket.
 - This is an initial release. Production use should additionally include email verification/password recovery, tax and GST/VAT review, legal policies, automated emails, logging/monitoring, rate limiting/bot protection, and end-to-end payment testing.

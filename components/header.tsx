@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { Globe } from 'lucide-react';
 import { db } from '@/lib/db';
@@ -12,10 +13,9 @@ export async function Header({ country }: { country: string }) {
   const currency = (store?.currency ?? 'usd').toUpperCase();
   const items: NavItem[] = [
     { label: 'Home', href: '/' + country },
-    { label: 'Shop all', href: '/' + country + '/shop' },
-    { label: 'Worksheets', href: '/' + country + '/shop?kind=WORKSHEET' },
-    { label: 'Workbooks', href: '/' + country + '/shop?kind=WORKBOOK' },
-    user ? { label: 'My downloads', href: '/account' } : { label: 'Sign in', href: '/login' },
+    { label: 'All Books', href: '/' + country + '/shop?kind=BOOKS' },
+    { label: 'Bundled Books', href: '/' + country + '/shop?kind=BUNDLE' },
+    { label: 'Free Worksheets', href: '/' + country + '/shop?kind=FREE' },
   ];
   return (
     <header className="border-b border-amber-100 bg-white">
@@ -24,6 +24,7 @@ export async function Header({ country }: { country: string }) {
         <div className="order-last w-full md:order-none md:max-w-xl md:flex-1">
           <HeaderSearch country={country} />
         </div>
+        <div className="flex flex-wrap items-center gap-3">
         <span
           className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-cream px-3 py-2 text-sm font-semibold text-navy"
           title={`Prices shown for ${name} in ${currency}`}
@@ -35,6 +36,10 @@ export async function Header({ country }: { country: string }) {
           <span aria-hidden="true" className="text-slate-400">·</span>
           <span aria-hidden="true">{currency}</span>
         </span>
+        <Link className="text-sm font-bold text-navy hover:underline" href={user ? '/account' : '/login'}>
+          {user ? 'My downloads' : 'Sign in'}
+        </Link>
+        </div>
       </div>
       <div className="border-t border-amber-100 bg-cream/60">
         <Suspense fallback={<MainNav items={items} static />}>

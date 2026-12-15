@@ -30,6 +30,13 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 
 ## Netlify: initial administrator account
 
+The storefront uses Netlify Database automatically when `DATABASE_URL` is not
+explicitly configured. Netlify applies the SQL migrations in
+`netlify/database/migrations/` during deployment, creating the store tables and
+seeding the supported countries. Preview deployments use their isolated database
+branch. Do not run `prisma db push` against a Netlify-managed database; add a new
+SQL migration for future schema changes.
+
 The bootstrap administrator email is documented in `.env.example` as
 `ADMIN_EMAIL=teamspacinn@gmail.com`. The **actual** `ADMIN_PASSWORD` is
 intentionally never committed to the repository.
@@ -39,7 +46,6 @@ In **Netlify → Site configuration → Environment variables**, add:
 - `ADMIN_EMAIL` = `teamspacinn@gmail.com`
 - `ADMIN_PASSWORD` = a unique, private password of at least 12 characters
 - `SESSION_SECRET` = another independent random secret of at least 32 characters
-- `DATABASE_URL` = your provisioned PostgreSQL connection string
 
 **Important:** Deploying with environment variables does *not* create a database
 user. Once the database schema is applied to the production database, run the
@@ -48,7 +54,6 @@ same variables set:
 
 ```bash
 npm install
-npx prisma db push
 npm run db:seed
 ```
 

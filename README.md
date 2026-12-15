@@ -1,6 +1,6 @@
 # Axarmala — printable kids learning store
 
-Full-stack digital e-commerce website for parents of children aged **3–6**, built with Next.js 15, Prisma/PostgreSQL, Stripe Checkout and Supabase Storage.
+Full-stack digital e-commerce website for parents of children aged **3–6**, built with Next.js 15, Prisma/PostgreSQL, Stripe Checkout and Netlify Blobs file storage.
 
 ## Features
 - Country-specific storefronts: `/au`, `/in`, `/us`, `/gb`, `/ca`, `/nz`, `/sg`, plus additional codes configured by an administrator.
@@ -18,6 +18,18 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 5. In Stripe Dashboard, create webhook endpoint `https://YOUR_DOMAIN/api/webhook`, subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Enter its signing secret as `STRIPE_WEBHOOK_SECRET`.
 6. Set `NEXT_PUBLIC_SITE_URL=https://axarmala.com` in production, deploy the repository to Vercel and configure your domain DNS. Set all other secrets as Vercel environment variables.
 7. Test **all** enabled currencies in Stripe test mode and confirm real webhook fulfillment before switching to live keys.
+
+### Upload storage on Netlify
+
+New administrator uploads use the site's persistent Netlify Blobs store automatically;
+Supabase credentials and bucket setup are not required for new files. Cover images
+are served by `/api/media/[file]`. PDFs remain private and are streamed only after
+the existing paid-purchase check. Existing Supabase PDF paths continue to use the
+legacy signed-download flow and still require their original storage configuration.
+
+Uploads support PDFs up to 30MB and PNG, JPEG or WebP covers up to 8MB. The dashboard
+sends 3MB parts to stay below the per-request payload limit and assembles the file
+on the server. Save the product after upload to attach the new files to it.
 
 ### Important operational notes
 - **No payment without a PDF**: checkout requires published products with a stored PDF file.

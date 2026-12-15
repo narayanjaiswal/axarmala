@@ -1,0 +1,21 @@
+name: Build and typecheck
+on:
+  pull_request:
+  push:
+    branches: [main, axarmala-store]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/axarmala
+      SESSION_SECRET: ci-only-test-secret-longer-than-32-characters
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npm run build

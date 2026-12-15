@@ -1,2 +1,9 @@
-import {NextRequest,NextResponse} from 'next/server';import {db} from '@/lib/db';
-export async function GET(req:NextRequest){const code=req.nextUrl.searchParams.get('code')?.toLowerCase()||'au';const match=await db.country.findUnique({where:{code}});const url=new URL(match?.enabled?`/${code}`:'/au',req.url);const res=NextResponse.redirect(url);if(match?.enabled)res.cookies.set('axarmala_country',code,{path:'/',maxAge:60*60*24*365,sameSite:'lax'});return res}
+import { NextRequest, NextResponse } from 'next/server';
+import { resolveStoreCountry } from '@/lib/store-country';
+
+// Visitors cannot choose a country: any old selector link goes to the detected storefront.
+export async function GET(req: NextRequest) {
+  const res = NextResponse.redirect(new URL('/' + (await resolveStoreCountry()), req.url));
+  res.cookies.delete('axarmala_country');
+  return res;
+}

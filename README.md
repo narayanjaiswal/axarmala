@@ -49,19 +49,21 @@ In **Netlify → Site configuration → Environment variables**, add:
 - `ADMIN_PASSWORD` = a unique, private password of at least 12 characters
 - `SESSION_SECRET` = another independent random secret of at least 32 characters
 
-**Important:** Deploying with environment variables does *not* create a database
-user. Once the database schema is applied to the production database, run the
-following from a secure local environment or private CI runner with those
-same variables set:
+Administrator sign-in at `/login` accepts the server-side `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` configuration. On a matching login, it creates the missing
+administrator account or restores the configured account's administrator access
+and password. Passwords are stored only as bcrypt hashes. Environment credentials
+are never sent to the browser. A valid `SESSION_SECRET` is required before any
+account is created or updated by the authentication endpoint.
 
-```bash
-npm install
-npm run db:seed
-```
+After the first successful administrator login, `ADMIN_PASSWORD` can be removed
+from configuration; the saved database password continues to work. While it is
+configured, it remains a recovery credential for the configured administrator
+email. Changing it takes effect on the next deployment and successful login with
+the new credential. Ordinary customers continue to sign in using their saved
+account passwords. Open `/admin` after signing in.
 
-This seeds the countries and marks `teamspacinn@gmail.com` as administrator.
-The initial password is hashed using bcrypt before storage; it is not read
-from environment variables during login. Open `/login` and then `/admin`.
-The seed command does not reset the password of an *existing* account.
-After successful setup, remove `ADMIN_PASSWORD` from Netlify's environment
-variables. Never put the real password in `.env.example` or GitHub commits.
+The optional `npm run db:seed` command still seeds sample store data and can
+create the initial administrator, but is no longer required for administrator
+sign-in. That command does not reset an existing account's password.
+Never put the real password in `.env.example` or GitHub commits.

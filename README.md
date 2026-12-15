@@ -26,3 +26,35 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 - The store supports logged-in purchases, rather than guest checkout; this ensures downloads are linked to the account that paid.
 - Cover images use the public `product-covers` storage bucket; PDFs stay in the private `digital-products` bucket.
 - This is an initial release. Production use should additionally include email verification/password recovery, tax and GST/VAT review, legal policies, automated emails, logging/monitoring, rate limiting/bot protection, and end-to-end payment testing.
+
+
+## Netlify: initial administrator account
+
+The bootstrap administrator email is documented in `.env.example` as
+`ADMIN_EMAIL=teamspacinn@gmail.com`. The **actual** `ADMIN_PASSWORD` is
+intentionally never committed to the repository.
+
+In **Netlify → Site configuration → Environment variables**, add:
+
+- `ADMIN_EMAIL` = `teamspacinn@gmail.com`
+- `ADMIN_PASSWORD` = a unique, private password of at least 12 characters
+- `SESSION_SECRET` = another independent random secret of at least 32 characters
+- `DATABASE_URL` = your provisioned PostgreSQL connection string
+
+**Important:** Deploying with environment variables does *not* create a database
+user. Once the database schema is applied to the production database, run the
+following from a secure local environment or private CI runner with those
+same variables set:
+
+```bash
+npm install
+npx prisma db push
+npm run db:seed
+```
+
+This seeds the countries and marks `teamspacinn@gmail.com` as administrator.
+The initial password is hashed using bcrypt before storage; it is not read
+from environment variables during login. Open `/login` and then `/admin`.
+The seed command does not reset the password of an *existing* account.
+After successful setup, remove `ADMIN_PASSWORD` from Netlify's environment
+variables. Never put the real password in `.env.example` or GitHub commits.

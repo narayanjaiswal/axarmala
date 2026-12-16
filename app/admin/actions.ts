@@ -48,4 +48,43 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
   return {error:''};
 }
 export async function saveCountry(form:FormData){await requireAdmin();const code=z.string().regex(/^[a-z]{2}$/).parse(str(form,'code').toLowerCase());const currency=z.string().regex(/^[a-z]{3}$/).parse(str(form,'currency').toLowerCase());const name=z.string().min(2).max(90).parse(str(form,'name'));await db.country.upsert({where:{code},update:{name,currency,enabled:form.get('enabled')==='on'},create:{code,name,currency,enabled:form.get('enabled')==='on'}});revalidatePath('/admin');redirect('/admin?tab=countries')}
-export async function savePrice(form:FormData){await requireAdmin();const productId=str(form,'productId');const countryCode=str(form,'countryCode');const country=await db.country.findUnique({where:{code:countryCode}});if(!country)throw new Error('Country not found');const amount=z.coerce.number().finite().min(0.5).max(10000).parse(str(form,'amount'));const compare=z.coerce.number().finite().min(0).max(10000).parse(str(form,'compareAt')||'0');const toCents=(n:number)=>Math.round(n*100);await db.productPrice.upsert({where:{productId_countryCode:{productId,countryCode}},update:{amount:toCents(amount),compareAt:compare?toCents(compare):null,enabled:form.get('enabled')==='on'},create:{productId,countryCode,amount:toCents(amount),compareAt:compare?toCents(compare):null,enabled:form.get('enabled')==='on'}});revalidatePath('/admin');redirect('/admin?tab=pricing')}
+export async function savePrices(form: FormData) {
+  try {
+    await requireAdmin();
+  } catch {
+    return {error:'Sign in again as an administrator before saving.'};
+  }
+  const productId = str(form,'productId');
+  const codes = form.getAll('countryCode').map(String);
+  if (!productId || !codes.length || new Set(codes).size !== codes.length ||
+      codes.some(code => !/^[a-z]{2}$/.test(code))) return {error:'Check the selected countries.'};
+  const updates: {countryCode:string;amount:number;compareAt:number|null;enabled:boolean}[] = [];
+  for (const countryCode of codes) {
+    const raw = str(form,'amount-'+countryCode);
+    const compare = str(form,'compareAt-'+countryCode) || '0';
+    const valid = (v:string) => /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(v) && Number(v)<=10000;
+    const amount = Math.round(Number(raw)*100);
+    if (!valid(raw) || (amount<50 && amount!==0) || !valid(compare))
+      return {error:countryCode.toUpperCase()+' needs a valid price and optional comparison price, with at most two decimal places.'};
+    updates.push({countryCode,amount,compareAt:Math.round(Number(compare)*100)||null,
+      enabled:form.get('enabled-'+countryCode)==='on'});
+  }
+  try {
+    await db.$transaction(async tx=>{
+      const existing = await tx.productPrice.findMany({where:{productId}});
+      for (const row of updates) {
+        const {countryCode,...data}=row;
+        const current=existing.find(p=>p.countryCode===countryCode);
+        if (data.amount===0 && current?.amount!==0) throw new Error('minimum');
+        await tx.productPrice.upsert({
+          where:{productId_countryCode:{productId,countryCode}},
+          update:data,create:{productId,...row}
+        });
+      }
+    });
+  } catch {
+    return {error:'No prices saved. Check the book and country settings. New prices must be at least 0.50.'};
+  }
+  revalidatePath('/admin');
+  return {error:''};
+}

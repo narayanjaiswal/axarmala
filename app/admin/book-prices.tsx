@@ -40,22 +40,10 @@ export function BookPrices({productId,name,rows}:{productId:string;name:string;r
   }
   return <form className="card p-6" onSubmit={submit} onChange={()=>{setMessage('');setError('');}}>
     <h2 className="mb-4 text-xl font-black text-navy">{name}</h2>
+    <p className="mb-4 text-sm text-slate-600">Use Compare at for the original price. Leave it blank to show only the selling price.</p>
     <input type="hidden" name="productId" value={productId}/>
     <fieldset disabled={busy} className="grid min-w-0 gap-3 md:grid-cols-2">
-      {saved.map(row=><div key={row.code} className="rounded-xl border p-4">
-        <p className="font-bold">{row.name} ({row.currency.toUpperCase()})</p>
-        <label className="mt-2 block text-sm">Price
-          <input className="admin-input" type="number" name={'amount-'+row.code}
-            required={row.amount!==undefined} min={row.amount===0?0:0.5} max="10000" step="0.01"
-            defaultValue={row.amount===undefined?'':(row.amount/100).toFixed(2)}/>
-        </label>
-        <label className="mt-2 block text-sm">Compare at (optional)
-          <input className="admin-input" type="number" name={'compareAt-'+row.code} min="0" max="10000" step="0.01"
-            defaultValue={row.compareAt?(row.compareAt/100).toFixed(2):''}/>
-        </label>
-        <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" name={'enabled-'+row.code}
-          defaultChecked={row.enabled}/>Available in {row.code.toUpperCase()}</label>
-      </div>)}
+      {saved.map(row=><CountryPrice key={row.code} row={row}/>)}
     </fieldset>
     <div className="mt-5 border-t pt-4">
       {error && <p role="alert" className="mb-3 text-red-800">{error}</p>}
@@ -63,4 +51,34 @@ export function BookPrices({productId,name,rows}:{productId:string;name:string;r
       <button type="submit" disabled={busy || !rows.length} className="btn w-full">{busy?'Saving…':'Save Price'}</button>
     </div>
   </form>;
+}
+
+function CountryPrice({row}:{row:Row}) {
+  const currency=row.currency.toUpperCase();
+  const [price,setPrice]=useState(row.amount===undefined?'':(row.amount/100).toFixed(2));
+  const [original,setOriginal]=useState(row.compareAt?(row.compareAt/100).toFixed(2):'');
+  const before=Math.round(Number(original)*100);
+  const saving=before-Math.round(Number(price)*100);
+  return <fieldset className="rounded-xl border p-4">
+        <legend className="px-1 font-bold">{row.name} ({currency})</legend>
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+        <label className="mt-2 block min-w-0 text-sm font-semibold">Price ({currency})
+          <input className="admin-input" type="number" name={'amount-'+row.code}
+            required={row.amount!==undefined || original!==''} min={row.amount===0?0:0.5} max="10000" step="0.01"
+            value={price} onChange={e=>setPrice(e.target.value)} placeholder="Selling price" inputMode="decimal"/>
+        </label>
+        <label className="mt-2 block min-w-0 text-sm font-semibold">Compare at (optional) · {currency}
+          <input className="admin-input" type="number" name={'compareAt-'+row.code} min="0" max="10000" step="0.01"
+            value={original} onChange={e=>setOriginal(e.target.value)} placeholder="Original price" inputMode="decimal"/>
+        </label>
+        </div>
+        <div aria-live="polite" className="mt-2 text-sm">
+          {original!=='' && (price==='' ? <span>Enter a selling price for {row.name}.</span> :
+            saving>0 && before>0 ?
+            <span className="font-bold text-teal-800">Save {currency} {(saving/100).toFixed(2)} ({Number((100*saving/before).toFixed(1))}% off)</span> :
+            <span className="text-amber-900">Use a higher original price to display a discount.</span>)}
+        </div>
+        <label className="mt-3 flex gap-2 text-sm"><input type="checkbox" name={'enabled-'+row.code}
+          defaultChecked={row.enabled}/>Available in {row.code.toUpperCase()}</label>
+      </fieldset>;
 }

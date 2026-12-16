@@ -36,6 +36,7 @@ export async function Header({ country }: { country: string }) {
           <span aria-hidden="true" className="text-slate-400">·</span>
           <span aria-hidden="true">{currency}</span>
         </span>
+        <Link href={'/' + country + '/cart'} className="font-bold text-navy hover:underline">🛒 Cart</Link>
         <Link className="text-sm font-bold text-navy hover:underline" href={user ? '/account' : '/login'}>
           {user ? 'My downloads' : 'Sign in'}
         </Link>

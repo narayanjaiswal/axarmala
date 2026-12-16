@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { db } from '@/lib/db';
 import { searchWhere } from '@/lib/search';
 import { pickPrice, pricesFor } from '@/lib/pricing';
@@ -24,7 +25,7 @@ const kindLabel=kind&&KIND_LABEL[kind];return <main className="section min-h-[70
       {p.coverUrl && <img src={p.coverUrl} alt="" className="aspect-[4/3] w-full bg-cream object-contain" />}
       <div className="p-6">
         <p className="text-sm font-bold text-orange">E-book</p>
-        <h2 className="mt-2 text-xl font-extrabold text-navy">{p.name}</h2>
+        <h2 className="mt-2 text-xl font-extrabold text-navy"><Link href={`/${country}/products/${p.slug}`} className="hover:underline">{p.name}</Link></h2>
         <p className="mt-2 line-clamp-2 text-sm text-slate-600">{p.description}</p>
         <p className="mt-5 font-semibold text-slate-600">Currently unavailable for purchase in your country.</p>
       </div>

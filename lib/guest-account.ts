@@ -1,3 +1,4 @@
+import { welcomeEmail } from './welcome-email';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from '@/lib/db';
 
@@ -40,11 +41,7 @@ export async function welcome(orderId:string) {
     method:'POST', signal:AbortSignal.timeout(7000),
     headers:{'api-key':process.env.BREVO_API_KEY!.trim(),'Content-Type':'application/json','accept':'application/json'},
     body:JSON.stringify({sender,replyTo:sender,to:[{email:user.email}],headers:{idempotencyKey},
-      subject:'Welcome to Axarmala! Your books are ready',
-      textContent:['Welcome to Axarmala!', '', 'Thanks for your purchase. We created your account so you can download your books again anytime.',
-        'Set your password using this one-time link within 7 days:',link.href,'',
-        'After signing in, open My downloads to find your PDFs.',
-        'If you did not make this purchase, ignore this email.'].join('\n')})
+      ...welcomeEmail(link,order.paidAt.getUTCFullYear())})
   });
   if (!response.ok) {
     const failure = await response.json().catch(()=>null);

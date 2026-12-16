@@ -40,8 +40,11 @@ export default async function Cart({params, searchParams}:{
       {(await searchParams).full && <p>Cart full. Remove a title before adding another.</p>}
       {ids.length ? <ul>{rows}</ul> : <p className="my-6">Your cart is empty.</p>}
       {groups.size > 1 && <p className="mt-5">Check out separately for each currency.</p>}
-      {Array.from(groups, ([currency,items]) => <div key={currency} className="my-6 flex flex-wrap items-center gap-4">
-        <strong>Total · {money(items.reduce((sum,i)=>sum+i.amount,0),currency,country)} {currency}</strong>
+      {Array.from(groups, ([currency,items]) => <div key={currency} className="my-6 grid w-full grid-cols-1 gap-3">
+        <strong className="flex flex-wrap items-baseline justify-between gap-2 text-lg text-navy">
+          <span>Total to pay</span>
+          <span className="text-xl tabular-nums">{money(items.reduce((sum,i)=>sum+i.amount,0),currency,country)} {currency}</span>
+        </strong>
         <Checkout country={country} ids={items.map(i=>i.id)} label={'Checkout · '+currency}/>
       </div>)}
       <Link href={'/'+country+'/shop?kind=BOOKS'} className="inline-block pt-4 font-bold underline">Continue browsing books</Link>

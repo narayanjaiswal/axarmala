@@ -63,7 +63,10 @@ export default async function ProductDetail({params}:Props) {
           <span className="pill bg-amber-100">{p.pages} pages</span>
           <span className="pill bg-emerald-100">Printable PDF</span>
         </div>
-        <div className="card my-6 p-5">
+        <h2 className="mt-6 text-2xl font-bold">About this {format.toLowerCase()}</h2>
+        <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
+        <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
+        <div className="card mt-6 p-5">
           {available && price && currency ? <>
             <p className="mb-4 text-3xl font-extrabold">{money(price.amount,currency,country)} <small className="text-base">{currency}</small>
               {price.compareAt && price.compareAt > price.amount ? <del className="ml-3 text-lg text-slate-500">{money(price.compareAt,currency,country)}</del> : null}
@@ -73,9 +76,6 @@ export default async function ProductDetail({params}:Props) {
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
             <ProductActions id={p.id} country={country} slug={p.slug} ready={false} priced={!!price}/>}
         </div>
-        <h2 className="text-2xl font-bold">About this {format.toLowerCase()}</h2>
-        <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
-        <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
       </div>
     </article>
   </main>;

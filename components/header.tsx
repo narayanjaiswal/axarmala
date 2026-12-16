@@ -19,12 +19,12 @@ export async function Header({ country }: { country: string }) {
   ];
   return (
     <header className="border-b border-amber-100 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-3 md:gap-x-6 px-5 py-4 md:flex-nowrap md:px-10">
-        <Logo href={'/' + country} />
-        <div className="order-last w-full md:order-none md:max-w-xl md:flex-1">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-3 px-3 py-3 sm:justify-between sm:px-5 lg:flex-nowrap lg:gap-x-6 lg:px-10">
+        <Logo priority href={'/' + country} />
+        <div className="order-last w-full lg:order-none lg:max-w-xl lg:flex-1">
           <HeaderSearch country={country} />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto">
         <span
           className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-cream px-3 py-2 text-sm font-semibold text-navy"
           title={`Prices shown for ${name} in ${currency}`}

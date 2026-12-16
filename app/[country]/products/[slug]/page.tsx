@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ProductActions } from '@/components/product-actions';
 import { db } from '@/lib/db';
-import { money } from '@/lib/countries';
+import { ProductPrice } from '@/components/product-price';
 import { pickPrice, pricesFor } from '@/lib/pricing';
 
 type Props = {params:Promise<{country:string;slug:string}>};
@@ -58,6 +58,7 @@ export default async function ProductDetail({params}:Props) {
       <div className="min-w-0">
         <p className="font-extrabold text-teal-800">{p.subject} · {format}</p>
         <h1 className="my-4 break-words text-4xl font-extrabold leading-tight md:text-5xl">{p.name}</h1>
+        <div className="mb-5"><ProductPrice price={price} country={country}/></div>
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="pill bg-sky-100">{ages}</span>
           <span className="pill bg-amber-100">{p.pages} pages</span>
@@ -68,9 +69,6 @@ export default async function ProductDetail({params}:Props) {
         <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
         <div className="card mt-6 p-5">
           {available && price && currency ? <>
-            <p className="mb-4 text-3xl font-extrabold">{money(price.amount,currency,country)} <small className="text-base">{currency}</small>
-              {price.compareAt && price.compareAt > price.amount ? <del className="ml-3 text-lg text-slate-500">{money(price.compareAt,currency,country)}</del> : null}
-            </p>
             <ProductActions id={p.id} country={country} slug={p.slug} ready priced/>
             <p className="mt-4 text-sm text-slate-600">Sign in to pay with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :

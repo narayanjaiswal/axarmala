@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { money } from '@/lib/countries';
+import { ProductPrice } from '@/components/product-price';
 import { pickPrice } from '@/lib/pricing';
 import { ProductActions } from './product-actions';
 
@@ -19,12 +19,9 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
       <div className="flex flex-1 flex-col p-5">
         <p className="text-sm font-bold text-teal-800">{product.kind==='EBOOK'?'E-book':product.kind.toLowerCase()} · {product.pages} pages</p>
         <h2 className="mt-2 break-words text-xl font-extrabold text-navy group-hover:underline">{product.name}</h2>
+        <ProductPrice price={price} country={country}/>
         <p className="mb-4 mt-2 line-clamp-2 break-words text-sm text-slate-600">{product.description}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-          {price && <div className="text-lg font-extrabold">
-            {price.amount===0?'Free':money(price.amount,price.country.currency,country)+' '+price.country.currency.toUpperCase()}
-            {price.compareAt && price.compareAt>price.amount ? <del className="ml-2 text-sm text-slate-500">{money(price.compareAt,price.country.currency,country)}</del>:null}
-          </div>}
           <span className="text-sm font-bold text-navy">View details →</span>
         </div>
       </div>

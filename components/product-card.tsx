@@ -1,3 +1,37 @@
-import Link from 'next/link';import { BookOpen, Download } from 'lucide-react';import {money} from '@/lib/countries';import {pickPrice} from '@/lib/pricing';
-type CardProduct={id:string;slug:string;name:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;coverUrl:string|null;prices:{countryCode:string;amount:number;compareAt:number|null;country:{currency:string}}[]};
-export function ProductCard({product,country}:{product:CardProduct;country:string}){const price=pickPrice(product.prices,country);if(!price)return null;return <article className="card overflow-hidden"><Link href={`/${country}/products/${product.slug}`}><div className="relative flex h-56 items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-rose-50 to-yellow-100">{product.coverUrl?<img src={product.coverUrl} alt={product.name} className="h-full w-full object-contain"/>:<div className="text-center"><span className="text-7xl">🌈</span><p className="mt-3 font-black text-navy">{product.kind==='EBOOK'?'E-BOOK':'PRINTABLE PDF'}</p></div>}<span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy">Ages {product.ageMin}–{product.ageMax}</span></div></Link><div className="p-6"><div className="mb-2 flex items-center gap-2 text-sm font-bold text-orange"><BookOpen size={16}/>{product.kind.toLowerCase().replace('_',' ')}</div><Link href={`/${country}/products/${product.slug}`} className="text-xl font-extrabold text-navy">{product.name}</Link><p className="mt-2 line-clamp-2 text-sm text-slate-600">{product.description}</p><div className="mt-5 flex items-center justify-between"><div><span className="text-2xl font-black text-navy">{money(price.amount,price.country.currency,country)}</span>{price.compareAt&&price.compareAt>price.amount?<span className="ml-2 text-sm text-slate-400 line-through">{money(price.compareAt,price.country.currency,country)}</span>:null}{price.countryCode!==country&&<span className="block text-xs font-semibold text-slate-500">Price in {price.country.currency.toUpperCase()}</span>}</div><Link href={`/${country}/products/${product.slug}`} className="flex items-center gap-1 rounded-full bg-orange px-4 py-2 text-sm font-bold text-white"><Download size={15}/>View</Link></div></div></article>}
+import Link from 'next/link';
+import { money } from '@/lib/countries';
+import { pickPrice } from '@/lib/pricing';
+import { ProductActions } from './product-actions';
+
+type CardProduct={id:string;slug:string;name:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;pdfPath:string|null;coverUrl:string|null;prices:{countryCode:string;amount:number;compareAt:number|null;country:{currency:string}}[]};
+
+export function ProductCard({product,country}:{product:CardProduct;country:string}) {
+  const price = pickPrice(product.prices,country);
+  const href = `/${country}/products/${product.slug}`;
+  return <article className="card flex min-w-0 flex-col overflow-hidden">
+    <Link href={href} aria-label={`View details for ${product.name}`}
+      className="group flex flex-1 flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy">
+      <div className="relative flex h-64 items-center justify-center bg-gradient-to-br from-sky-100 via-rose-50 to-yellow-100">
+        {product.coverUrl ? <img src={product.coverUrl} alt="" className="h-full w-full object-contain"/>
+          : <span aria-hidden className="text-7xl">📚</span>}
+        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold">Ages {product.ageMin}–{product.ageMax}</span>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-sm font-bold text-teal-800">{product.kind==='EBOOK'?'E-book':product.kind.toLowerCase()} · {product.pages} pages</p>
+        <h2 className="mt-2 break-words text-xl font-extrabold text-navy group-hover:underline">{product.name}</h2>
+        <p className="mb-4 mt-2 line-clamp-2 break-words text-sm text-slate-600">{product.description}</p>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+          {price && <div className="text-lg font-extrabold">
+            {price.amount===0?'Free':money(price.amount,price.country.currency,country)+' '+price.country.currency.toUpperCase()}
+            {price.compareAt && price.compareAt>price.amount ? <del className="ml-2 text-sm text-slate-500">{money(price.compareAt,price.country.currency,country)}</del>:null}
+          </div>}
+          <span className="text-sm font-bold text-navy">View details →</span>
+        </div>
+      </div>
+    </Link>
+    {price?.amount !== 0 && <div className="px-4 pb-5">
+      <ProductActions id={product.id} country={country} slug={product.slug}
+        ready={!!product.pdfPath && !!price && price.amount>0} priced={!!price}/>
+    </div>}
+  </article>;
+}

@@ -1,11 +1,9 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ShoppingCart } from 'lucide-react';
+import { ProductActions } from '@/components/product-actions';
 import { db } from '@/lib/db';
 import { money } from '@/lib/countries';
-import { Checkout } from '@/components/cart';
-import { updateCart } from '@/lib/cart';
 import { pickPrice, pricesFor } from '@/lib/pricing';
 
 type Props = {params:Promise<{country:string;slug:string}>};
@@ -70,14 +68,10 @@ export default async function ProductDetail({params}:Props) {
             <p className="mb-4 text-3xl font-extrabold">{money(price.amount,currency,country)} <small className="text-base">{currency}</small>
               {price.compareAt && price.compareAt > price.amount ? <del className="ml-3 text-lg text-slate-500">{money(price.compareAt,currency,country)}</del> : null}
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <form action={updateCart.bind(null,p.id,true)} className="flex-1">
-                <button className="btn-secondary w-full gap-2"><ShoppingCart size={19} aria-hidden/>Add to Cart</button>
-              </form>
-              <Checkout country={country} ids={[p.id]} label="Buy Now"/>
-            </div>
+            <ProductActions id={p.id} country={country} slug={p.slug} ready priced/>
             <p className="mt-4 text-sm text-slate-600">Sign in to pay with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
-          </> : <p>{price?.amount === 0 ? 'Free · Paid checkout does not apply.' : 'Currently unavailable for purchase in your country.'}</p>}
+          </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
+            <ProductActions id={p.id} country={country} slug={p.slug} ready={false} priced={!!price}/>}
         </div>
         <h2 className="text-2xl font-bold">About this {format.toLowerCase()}</h2>
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>

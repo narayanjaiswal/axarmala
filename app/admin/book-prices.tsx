@@ -9,7 +9,11 @@ export function BookPrices({productId,name,rows}:{productId:string;name:string;r
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [error,setError]=useState('');
-  const [saved,setSaved]=useState(rows);
+  const [saved,setSaved]=useState(() => {
+    const priority: Record<string,number> = { in: 0, au: 1, sg: 2 };
+    const rank = (row:Row) => priority[row.code.toLowerCase()] ?? 3;
+    return [...rows].sort((a,b) => rank(a)-rank(b));
+  });
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -42,7 +46,7 @@ export function BookPrices({productId,name,rows}:{productId:string;name:string;r
     <h2 className="mb-4 text-xl font-black text-navy">{name}</h2>
     <p className="mb-4 text-sm text-slate-600">Use Compare at for the original price. Leave it blank to show only the selling price.</p>
     <input type="hidden" name="productId" value={productId}/>
-    <fieldset disabled={busy} className="grid min-w-0 gap-3 md:grid-cols-2">
+    <fieldset disabled={busy} className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
       {saved.map(row=><CountryPrice key={row.code} row={row}/>)}
     </fieldset>
     <div className="mt-5 border-t pt-4">
@@ -59,9 +63,9 @@ function CountryPrice({row}:{row:Row}) {
   const [original,setOriginal]=useState(row.compareAt?(row.compareAt/100).toFixed(2):'');
   const before=Math.round(Number(original)*100);
   const saving=before-Math.round(Number(price)*100);
-  return <fieldset className="rounded-xl border p-4">
+  return <fieldset className="min-w-0 rounded-xl border p-4">
         <legend className="px-1 font-bold">{row.name} ({currency})</legend>
-        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3">
         <label className="mt-2 block min-w-0 text-sm font-semibold">Price ({currency})
           <input className="admin-input" type="number" name={'amount-'+row.code}
             required={row.amount!==undefined || original!==''} min={row.amount===0?0:0.5} max="10000" step="0.01"

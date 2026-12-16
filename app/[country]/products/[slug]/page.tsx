@@ -70,7 +70,7 @@ export default async function ProductDetail({params}:Props) {
         <div className="card mt-6 p-5">
           {available && price && currency ? <>
             <ProductActions id={p.id} country={country} slug={p.slug} ready priced/>
-            <p className="mt-4 text-sm text-slate-600">Sign in to pay with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
+            <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
             <ProductActions id={p.id} country={country} slug={p.slug} ready={false} priced={!!price}/>}
         </div>

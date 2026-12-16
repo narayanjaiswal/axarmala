@@ -12,7 +12,7 @@ export function Footer({country}:{country:string}) {
     <div className="h-2 bg-[linear-gradient(to_right,#ff8550_25%,#ffda61_25%_50%,#54d6b5_50%_75%,#64c9ff_75%)]"/>
     <div className="mx-auto max-w-7xl px-5 pt-12 md:px-10">
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 pb-10 lg:grid-cols-[1.5fr_1fr_1fr_1.35fr]">
-        <div className="col-span-2 lg:col-span-1">
+        <div className="col-span-2 flex min-w-0 flex-col items-center text-center lg:col-span-1 lg:justify-self-start">
           <div className="inline-flex max-w-full rounded-2xl bg-white p-2"><Logo href={home}/></div>
           <p className="mt-4 text-blue-100">Little minds. Big discoveries.</p>
         </div>

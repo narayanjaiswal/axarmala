@@ -1,3 +1,4 @@
+import { BookGallery } from '@/components/book-gallery';
 import {readGallery} from '@/lib/product-gallery';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
@@ -53,17 +54,7 @@ export default async function ProductDetail({params}:Props) {
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
       <div className="rounded-[2rem] bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-100 p-6 text-center md:p-10">
-        {p.coverUrl ? <img src={p.coverUrl} alt={p.name+' cover'} fetchPriority="high" className="mx-auto max-h-[540px] rounded-xl shadow-xl"/> :
-          <div className="py-16 text-7xl" aria-hidden>📚</div>}
-        {gallery.images.length>0 && <section className="mt-7 text-left">
-          <h2 className="mb-3 text-xl font-bold">Inside the book</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {gallery.images.map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer"
-              className="rounded-xl bg-white p-1 shadow-sm hover:ring-2 hover:ring-orange">
-              <img src={url} loading="lazy" alt={p.name+' preview '+(i+1)+' (opens full size)'} className="aspect-[4/5] w-full rounded-lg object-contain"/>
-            </a>)}
-          </div>
-        </section>}
+        <BookGallery key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
         {gallery.sample && <a className="btn-secondary mt-7" href={gallery.sample} target="_blank" rel="noreferrer">Preview sample pages</a>}
       </div>
       <div className="min-w-0">

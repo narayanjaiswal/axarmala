@@ -1,0 +1,68 @@
+'use client';
+
+import { useRef, useState, type PointerEvent } from 'react';
+
+const middle = {x:50,y:50};
+const clamp = (n:number) => Math.max(0,Math.min(100,n));
+
+export function BookGallery({name,cover,images}:{name:string;cover:string|null;images:string[]}) {
+  const pages = [
+    ...(cover ? [{src:cover,label:'Cover'}] : []),
+    ...images.map((src,i)=>({src,label:'Page preview '+(i+1)}))
+  ];
+  const frame=useRef<HTMLDivElement>(null);
+  const [index,setIndex]=useState(0);
+  const [point,setPoint]=useState(middle);
+  const [hover,setHover]=useState(false);
+  const [zoom,setZoom]=useState(false);
+  const current=pages[index] || pages[0];
+  if(!current) return <div className="py-16 text-7xl" aria-label="Book">📚</div>;
+
+  function move(e:PointerEvent<HTMLDivElement>){
+    if(e.pointerType==='mouse') setHover(true);
+    else if(!zoom) return;
+    const box=e.currentTarget.getBoundingClientRect();
+    setPoint({x:clamp((e.clientX-box.left)*100/box.width),y:clamp((e.clientY-box.top)*100/box.height)});
+  }
+  const origin=point.x+'% '+point.y+'%';
+  return <>
+    <div ref={frame} className="relative mx-auto aspect-[4/5] w-full max-w-[432px] select-none overflow-hidden rounded-xl bg-white shadow-xl"
+      style={{containerType:'inline-size',touchAction:zoom?'none':'auto',cursor:zoom?'crosshair':'zoom-in'}}
+      onPointerMove={move} onPointerLeave={()=>setHover(false)}
+      onPointerDown={e=>{if(zoom)e.currentTarget.setPointerCapture(e.pointerId);move(e);}}
+      onPointerCancel={()=>setHover(false)}>
+      <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
+        className="absolute inset-0 h-full w-full object-contain"/>
+      {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
+        style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
+        <img src={current.src} alt="" className="h-full w-full bg-white object-contain"
+          style={{transform:'scale(2.5)',transformOrigin:origin}}/>
+        <div className="absolute aspect-square w-[44%] max-w-[188px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white ring-2 ring-navy"
+          style={{left:point.x+'%',top:point.y+'%'}}/>
+      </div>}
+    </div>
+    <button type="button" className="mt-4 rounded-full bg-navy px-5 py-2 font-bold text-white"
+      aria-pressed={zoom}
+      onClick={()=>{setPoint(middle);setHover(false);setZoom(!zoom);}}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){setZoom(false);setHover(false);return;}
+        if(!zoom || !['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key)) return;
+        e.preventDefault();
+        setPoint(p=>({x:clamp(p.x+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0)),
+          y:clamp(p.y+(e.key==='ArrowDown'?5:e.key==='ArrowUp'?-5:0))}));
+      }}>{zoom?'Turn off magnifier':'Magnify 2.5×'}</button>
+    <p className="mt-2 text-sm text-slate-700">{zoom?'Drag on the image or use the arrow keys.':'Hover over the image or tap Magnify.'}</p>
+    {images.length>0 && <section className="mt-6 text-left">
+      <h2 className="mb-3 text-xl font-bold">Inside the book</h2>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+        {pages.map((page,i)=><button type="button" key={page.src+i}
+          aria-label={'Show '+page.label} aria-pressed={current===page}
+          onClick={()=>{setIndex(i);setHover(false);setZoom(false);setPoint(middle);
+            frame.current?.scrollIntoView({block:'nearest',inline:'nearest'});}}
+          className={'rounded-xl bg-white p-1 shadow-sm focus-visible:outline-offset-4 '+(current===page?'ring-2 ring-orange':'hover:ring-2 hover:ring-navy')}>
+          <img src={page.src} loading="lazy" alt="" className="aspect-[4/5] w-full rounded-lg object-contain"/>
+        </button>)}
+      </div>
+    </section>}
+  </>;
+}

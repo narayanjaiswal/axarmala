@@ -11,12 +11,14 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
   return <article className="card mx-auto flex w-full min-w-0 max-w-sm flex-col overflow-hidden">
     <Link href={href} aria-label={`View details for ${product.name}`}
       className="group flex flex-1 flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy">
-      {product.coverUrl ? (
-        <img src={product.coverUrl} alt={product.name + ' cover'}
-          className="block h-auto w-full shrink-0" />
-      ) : (
-        <div aria-hidden className="flex aspect-[4/5] w-full items-center justify-center bg-gradient-to-br from-sky-100 via-rose-50 to-yellow-100 text-7xl">📚</div>
-      )}
+      <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-amber-50">
+        {product.coverUrl ? (
+          <img src={product.coverUrl} alt={product.name + ' cover'}
+            className="absolute inset-0 h-full w-full object-contain object-center" />
+        ) : (
+          <span aria-hidden className="absolute inset-0 grid place-items-center text-7xl">📚</span>
+        )}
+      </div>
       <div className="flex flex-1 flex-col p-4">
         <span className="mb-2 w-fit rounded-full bg-sky-100 px-3 py-1 text-xs font-bold">Ages {product.ageMin}–{product.ageMax}</span>
         <p className="text-sm font-bold text-teal-800">{product.kind==='EBOOK'?'E-book':product.kind.toLowerCase()} · {product.pages} pages</p>

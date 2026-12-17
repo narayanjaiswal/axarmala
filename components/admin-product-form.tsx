@@ -89,20 +89,21 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     </label>
   </div>
   <label>Name<input required className="admin-input" name="name" defaultValue={product?.name}/></label><label>URL slug<input className="admin-input" name="slug" defaultValue={product?.slug}/></label>
-  <div className="col-span-full">
-    <label>Upload Cover Image
-      <input className="admin-input" accept="image/png,image/jpeg,image/webp" type="file"
+  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" defaultValue={product?.description}/></label>
+  <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+    <label className="font-bold">Upload Cover Image
+      <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"
         disabled={busy||saving} onChange={e=>upload(e.currentTarget,'cover')}/>
     </label>
     {cover && <img className="mt-3 h-32 rounded-lg object-contain" src={cover} alt="Current cover"/>}
   </div>
-  <section className="col-span-full min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+  <section className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
     <label className="font-bold">Upload More Images
       <input multiple className="admin-input mt-2 font-normal" type="file" accept="image/png,image/jpeg,image/webp"
         disabled={busy||saving} onChange={e=>upload(e.currentTarget,'gallery')}/>
     </label>
     <p className="mt-2 text-sm">Choose one or more public preview images for “Inside the book”. PNG, JPEG or WebP, up to 8 MB each.</p>
-    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
       {images.map((url,i)=><div className="rounded-xl bg-white p-2 text-center" key={url}>
         <input name="galleryImage" type="hidden" value={url}/>
         <img src={url} className="h-32 w-full object-contain" alt={'Preview '+(i+1)}/>
@@ -111,4 +112,4 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
       </div>)}
     </div>
   </section>
-  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" defaultValue={product?.description}/></label><label className="col-span-full">Upload downloadable PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}<label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><label><input type="checkbox" name="published" defaultChecked={product?.published}/> Publish (PDF required)</label>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':'Save product'}</button></form>}
+  <label className="col-span-full">Upload downloadable PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}<label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><label><input type="checkbox" name="published" defaultChecked={product?.published}/> Publish (PDF required)</label>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':'Save product'}</button></form>}

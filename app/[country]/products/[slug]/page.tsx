@@ -1,3 +1,4 @@
+import { getUser } from '@/lib/auth';
 import { BookGallery } from '@/components/book-gallery';
 import {readGallery} from '@/lib/product-gallery';
 import { cache } from 'react';
@@ -8,11 +9,11 @@ import { db } from '@/lib/db';
 import { ProductPrice } from '@/components/product-price';
 import { pickPrice, pricesFor } from '@/lib/pricing';
 
-type Props = {params:Promise<{country:string;slug:string}>};
+type Props = {searchParams:Promise<{preview?:string}>;params:Promise<{country:string;slug:string}>};
 const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://axarmala.com';
-const details = cache(async (country:string,slug:string) => {
+const details = cache(async (country:string,slug:string,preview:boolean) => {
   const p = await db.product.findUnique({where:{slug},include:pricesFor(country)});
-  if (!p?.published) notFound();
+  if (!p || (!p.published && (!preview || !(await getUser())?.isAdmin))) notFound();
   const price = pickPrice(p.prices,country);
   const url = new URL('/'+country+'/products/'+encodeURIComponent(slug),base).href;
   const image = p.coverUrl ? new URL(p.coverUrl,base).href : undefined;
@@ -24,18 +25,19 @@ const details = cache(async (country:string,slug:string) => {
   return {p,price,url,image,format,ages,title,description};
 });
 
-export async function generateMetadata({params}:Props) {
+export async function generateMetadata({params,searchParams}:Props) {
   const {country,slug} = await params;
-  const {title,description,url,image,p} = await details(country,slug);
+  const {title,description,url,image,p} = await details(country,slug,(await searchParams).preview==='1');
+  if(!p.published) return {title:'Draft preview',robots:{index:false,follow:false}};
   const images = image ? [{url:image,alt:p.name+' cover'}] : [];
   return {title,description,alternates:{canonical:url},
     openGraph:{title,description,url,images,siteName:'Axarmala'},
     twitter:{card:'summary_large_image' as const,title,description,images}};
 }
 
-export default async function ProductDetail({params}:Props) {
+export default async function ProductDetail({params,searchParams}:Props) {
   const {country,slug} = await params;
-  const {p,price,url,image,format,ages,description} = await details(country,slug);
+  const {p,price,url,image,format,ages,description} = await details(country,slug,(await searchParams).preview==='1');
   const gallery=readGallery(p.previewUrl);
   const available = !!p.pdfPath && !!price && price.amount > 0;
   const currency = price?.country.currency.toUpperCase();
@@ -46,7 +48,8 @@ export default async function ProductDetail({params}:Props) {
       price:(price.amount/100).toFixed(2),availability:'https://schema.org/InStock'} : undefined
   };
   return <main className="section min-h-[75vh]">
-    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>
+    {p.published && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}
+    {!p.published && <p className="mb-5 rounded-xl bg-amber-100 p-4 font-bold">Admin preview · Draft · Checkout disabled</p>}
     <nav aria-label="Breadcrumb" className="mb-7 flex flex-wrap gap-3 text-sm font-bold">
       <Link href={'/'+country}>Home</Link> ›
       <Link href={'/'+country+'/shop'+(p.kind==='EBOOK'?'?kind=BOOKS':'')}>{p.kind==='EBOOK'?'All Books':'Shop'}</Link> ›
@@ -69,13 +72,13 @@ export default async function ProductDetail({params}:Props) {
         <h2 className="mt-6 text-2xl font-bold">About this {format.toLowerCase()}</h2>
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
         <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
-        <div className="card mt-6 p-5">
+        <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
           {available && price && currency ? <>
             <ProductActions id={p.id} country={country} slug={p.slug} ready priced/>
             <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
             <ProductActions id={p.id} country={country} slug={p.slug} ready={false} priced={!!price}/>}
-        </div>
+        </fieldset>
       </div>
     </article>
   </main>;

@@ -21,7 +21,6 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
   if (!images.every(isGalleryImage)) return {error:'Please upload the gallery images again.'};
   const pages = Number(str(form,'pages'));
   const pdfPath = str(form,'pdfPath') || null;
-  const published = form.get('published') === 'on';
   if (name.length < 3 || name.length > 150) return {error:'Use 3–150 characters for the title.'};
   if (!slug) return {error:'Enter a URL slug containing English letters or numbers.'};
   if (description.length < 10 || description.length > 5000)
@@ -32,17 +31,17 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
     return {error:'Choose ages from 3 to 6, with the minimum age first.'};
   if (!Number.isInteger(pages) || pages < 1 || pages > 2000)
     return {error:'Enter a whole number of pages from 1 to 2,000.'};
-  if (published && !pdfPath) return {error:'Upload a PDF or untick Publish to save a draft.'};
   const data = {
     name, slug, description, kind:kind as 'EBOOK'|'WORKBOOK'|'WORKSHEET'|'BUNDLE',
-    ageMin, ageMax, pages, pdfPath, published, subject:str(form,'subject') || 'General Learning',
+    ageMin, ageMax, pages, pdfPath, subject:str(form,'subject') || 'General Learning',
     coverUrl:str(form,'coverUrl') || null, featured:form.get('featured') === 'on'
   };
   try {
-    const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true}}) : null;
+    const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true,published:true}}) : null;
+    if(current?.published && !pdfPath) return {error:'A published book needs a downloadable PDF.'};
     const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample);
     if (id) await db.product.update({where:{id},data:{...data,previewUrl}});
-    else await db.product.create({data:{...data,previewUrl}});
+    else await db.product.create({data:{...data,previewUrl,published:false}});
   } catch (err) {
     const code = err instanceof Error && 'code' in err ? String(err.code) : 'unknown';
     if (code === 'P2002') return {error:'The URL slug “'+slug+'” is already in use. Edit the existing book or choose a different URL slug.'};
@@ -93,4 +92,25 @@ export async function savePrices(form: FormData) {
   }
   revalidatePath('/admin');
   return {error:''};
+}
+
+export async function setPublication(form: FormData) {
+  await requireAdmin();
+  const id=str(form,'id');
+  const action=str(form,'publication');
+  if (!id || !['publish','unpublish'].includes(action)) redirect('/admin?tab=products&notice=failed');
+  const published=action==='publish';
+  let notice='failed';
+  try {
+    const result=await db.product.updateMany({
+      where:{id,published:!published,...(published?{AND:[{pdfPath:{not:null}},{pdfPath:{not:''}}]}:{})},
+      data:{published}
+    });
+    notice=result.count ? (published?'published':'unpublished') : 'changed';
+  } catch {
+    notice='failed';
+  }
+  revalidatePath('/admin');
+  revalidatePath('/[country]','layout');
+  redirect('/admin?tab=products&notice='+notice);
 }

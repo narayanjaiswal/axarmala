@@ -21,6 +21,8 @@ async function submit(event: React.FormEvent<HTMLFormElement>) {
   }
   setSaving(false);
 }
+const [pages,setPages]=useState(product?.pages?.toString() ?? '');
+const [pageNote,setPageNote]=useState('');
 const [pdf,setPdf]=useState(product?.pdfPath||'');const [cover,setCover]=useState(product?.coverUrl||'');const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
 const [images,setImages]=useState(()=>readGallery(product?.previewUrl).images);
 async function uploadFile(file:File,kind:'pdf'|'cover'){
@@ -34,7 +36,13 @@ const data=await res.json().catch(()=>({error:res.status===413?'Upload request i
 if(!res.ok)throw new Error(data.error||'Upload failed');
 
     if(part===parts-1){
-      if(kind==='pdf' && typeof data.path==='string') return data.path as string;
+      if(kind==='pdf' && typeof data.path==='string') {
+        const detected=Number.isInteger(data.pages) && data.pages>0;
+        setPages(detected ? String(data.pages) : '');
+        setPageNote(!detected ? 'Enter the page count manually.' :
+          data.pages>2000 ? 'This PDF exceeds the 2,000-page limit.' : 'Detected from PDF');
+        return data.path as string;
+      }
       if(kind==='cover' && isGalleryImage(data.url)) return data.url as string;
       throw new Error('Missing file reference. Please retry.');
     }
@@ -64,7 +72,7 @@ async function upload(input:HTMLInputElement,kind:'cover'|'gallery'|'pdf'){
 }
 return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
   <input type="hidden" name="id" value={product?.id||''}/>
-  <div className="col-span-full grid gap-4 sm:grid-cols-3">
+  <div className="col-span-full grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <label>Type<select className="admin-input" name="kind" defaultValue={product?.kind||'EBOOK'}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" defaultValue={product?.subject||'General Learning'}/></label>
     <label>Age Range
       <select required className="admin-input" name="ageRange" defaultValue={product?product.ageMin+'-'+product.ageMax:'3-6'}>
@@ -73,10 +81,15 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
         ))}
       </select>
     </label>
+    <label>Number of Pages
+      <input className="admin-input" name="pages" required type="number" min="1" max="2000"
+        placeholder="Auto from PDF" value={pages} readOnly={busy||saving}
+        onChange={event=>{setPages(event.target.value);setPageNote('');}}/>
+      <span className="block text-sm text-slate-600" role="status">{pageNote}</span>
+    </label>
   </div>
   <label>Name<input required className="admin-input" name="name" defaultValue={product?.name}/></label><label>URL slug<input className="admin-input" name="slug" defaultValue={product?.slug}/></label>
-  <label>Number of pages<input className="admin-input" name="pages" required type="number" min="1" max="2000" defaultValue={product?.pages||10}/></label>
-  <div>
+  <div className="col-span-full">
     <label>Upload Cover Image
       <input className="admin-input" accept="image/png,image/jpeg,image/webp" type="file"
         disabled={busy||saving} onChange={e=>upload(e.currentTarget,'cover')}/>

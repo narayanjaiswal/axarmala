@@ -1,4 +1,5 @@
 'use server';
+import {isGalleryImage,readGallery,writeGallery} from '@/lib/product-gallery';
 import {revalidatePath} from 'next/cache';import {redirect} from 'next/navigation';import {db} from '@/lib/db';import {requireAdmin} from '@/lib/auth';import {z} from 'zod';
 const str=(form:FormData,name:string)=>String(form.get(name)||'').trim();
 const slugify=(text:string)=>text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
@@ -13,8 +14,11 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
   const slug = slugify(str(form,'slug') || name);
   const description = str(form,'description');
   const kind = str(form,'kind');
-  const ageMin = Number(str(form,'ageMin'));
-  const ageMax = Number(str(form,'ageMax'));
+  const range=str(form,'ageRange');
+  if (!/^[3-6]-[3-6]$/.test(range)) return {error:'Choose an age range.'};
+  const [ageMin,ageMax]=range.split('-').map(Number);
+  const images=form.getAll('galleryImage').map(String);
+  if (!images.every(isGalleryImage)) return {error:'Please upload the gallery images again.'};
   const pages = Number(str(form,'pages'));
   const pdfPath = str(form,'pdfPath') || null;
   const published = form.get('published') === 'on';
@@ -35,8 +39,10 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
     coverUrl:str(form,'coverUrl') || null, featured:form.get('featured') === 'on'
   };
   try {
-    if (id) await db.product.update({where:{id},data});
-    else await db.product.create({data});
+    const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true}}) : null;
+    const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample);
+    if (id) await db.product.update({where:{id},data:{...data,previewUrl}});
+    else await db.product.create({data:{...data,previewUrl}});
   } catch (err) {
     const code = err instanceof Error && 'code' in err ? String(err.code) : 'unknown';
     if (code === 'P2002') return {error:'The URL slug “'+slug+'” is already in use. Edit the existing book or choose a different URL slug.'};

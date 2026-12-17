@@ -3,6 +3,15 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 const icons = {
+  DoodleSprout: <>
+    <path d="M18 14C9 15 5 10 5 4c8-1 13 3 13 10Z" fill="#83dd61"/>
+    <path d="M18 14C18 6 23 2 32 3c0 7-5 12-14 11Z" fill="#24c9a0"/>
+    <path d="M18 14V9" strokeWidth="2"/>
+    <path d="M7 16Q7 13 10 13H26Q29 13 29 16V26L18 34 7 26Z" fill="#ffd34a"/>
+    <path d="M7 26l5-2 6 2 6-2 5 2-11 8Z" fill="#ffebc7"/>
+    <path d="M14 31h8l-4 3Z" fill="#19346b"/>
+    <path d="M12 18v1m12-1v1m-8 1q2 3 4 0" strokeWidth="2"/>
+  </>,
   Home: <><path fill="#ffbf39" d="M7 17h22v15H7z"/><path fill="#ff683a" d="M2 17 18 3l16 14-3 3L18 9 5 20z"/><path fill="#40c4e7" d="M14 32v-8a4 4 0 0 1 8 0v8z"/><circle cx="18" cy="16" r="2" fill="white"/></>,
   'All Books': <><path fill="#21b9df" d="M2 9q9-4 16 2 7-6 16-2v22q-8-3-16 1-8-4-16-1z"/><path fill="#fff9da" d="M5 5q7-2 13 3 6-5 13-3v21q-7-2-13 3-6-5-13-3z"/><path d="M18 8v21M9 13l5 1m-5 4 5 1m8-5 5-1m-5 6 5-1"/></>,
   'Bundled Books': <>{['#ff7399','#51d698','#ffbf39'].map((fill,i)=><g key={fill} transform={`translate(${i===1?2:5} ${5+i*9})`}><rect width="27" height="8" rx="3" fill={fill}/><path stroke="white" d="M6 4h17"/></g>)}<path fill="#935ae8" d="M14 5h6v26h-6z"/></>,
@@ -23,15 +32,19 @@ function ActiveAwareLinks({ items }: { items: NavItem[] }) {
 function Links({ items, isActive }: { items: NavItem[]; isActive: (href: string) => boolean }) {
   return (
     <nav aria-label="Main" className="mx-auto max-w-7xl px-2 md:px-6">
-      <ul className="grid grid-cols-2 gap-2 py-3 text-base font-extrabold leading-tight sm:text-lg lg:flex lg:justify-center lg:gap-5 lg:text-xl">
+      <ul className="grid grid-cols-2 gap-2 py-3 text-base font-extrabold leading-tight sm:text-lg lg:flex lg:flex-wrap lg:justify-center lg:gap-2 xl:gap-5 xl:text-xl">
         {items.map(item => {
           const active = isActive(item.href);
           return (
-            <li key={item.href}>
+            <li key={item.href} className={item.label === 'DoodleSprout' ? 'col-span-2' : undefined}>
               <Link
                 href={item.href}
+                {...(item.label === 'DoodleSprout' ? {
+                  target:'_blank', rel:'noopener noreferrer', prefetch:false,
+                  'aria-label':'DoodleSprout worksheet maker (opens in a new tab)'
+                } : {})}
                 aria-current={active ? 'page' : undefined}
-                className={'flex h-full items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center text-navy sm:gap-2 sm:px-4 lg:rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange ' + (active ? 'bg-white shadow-sm ring-2 ring-orange' : 'text-navy hover:bg-white')}
+                className={'flex h-full items-center justify-center gap-1 rounded-2xl px-1 py-2 text-center text-navy sm:gap-2 sm:px-4 lg:px-2 xl:px-4 lg:rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange ' + (active ? 'bg-white shadow-sm ring-2 ring-orange' : 'text-navy hover:bg-white')}
               >
                 <svg aria-hidden="true" viewBox="0 0 36 36" className="h-8 w-8 shrink-0 lg:h-10 lg:w-10" stroke="#19346b" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" fill="none">
                   {icons[item.label]}

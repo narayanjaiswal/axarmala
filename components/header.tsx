@@ -16,6 +16,7 @@ export async function Header({ country }: { country: string }) {
     { label: 'All Books', href: '/' + country + '/shop?kind=BOOKS' },
     { label: 'Bundled Books', href: '/' + country + '/shop?kind=BUNDLE' },
     { label: 'Free Worksheets', href: '/' + country + '/shop?kind=FREE' },
+    { label: 'DoodleSprout', href: 'https://doodlesprout-worksheet-studio.chalkylapis128.chatgpt.site' },
   ];
   return (
     <header className="border-b border-amber-100 bg-white">

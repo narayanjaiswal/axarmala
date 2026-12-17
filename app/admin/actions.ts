@@ -39,7 +39,7 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
   try {
     const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true,published:true}}) : null;
     if(current?.published && !pdfPath) return {error:'A published book needs a downloadable PDF.'};
-    const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample);
+    const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample,form.getAll('generatedImage').map(String));
     if (id) await db.product.update({where:{id},data:{...data,previewUrl}});
     else await db.product.create({data:{...data,previewUrl,published:false}});
   } catch (err) {

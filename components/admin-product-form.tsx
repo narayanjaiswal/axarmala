@@ -34,6 +34,8 @@ const auto=source?productCopy(source,{kind,subject,ageRange,pages},name):null;
 const [pageNote,setPageNote]=useState('');
 const [pdf,setPdf]=useState(product?.pdfPath||'');const [cover,setCover]=useState(product?.coverUrl||'');const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
 const [images,setImages]=useState(()=>readGallery(product?.previewUrl).images);
+const [generated,setGenerated]=useState(()=>readGallery(product?.previewUrl).generated);
+const [previewNote,setPreviewNote]=useState('');
 async function uploadFile(file:File,kind:'pdf'|'cover'){
   const max=(kind==='pdf'?30:8)*1024*1024;
   if(!file.size||file.size>max) throw new Error(file.name+' must be nonempty and at most '+max/1024/1024+' MB.');
@@ -71,7 +73,26 @@ async function upload(input:HTMLInputElement,kind:'cover'|'gallery'|'pdf'){
       setStatus('Uploading '+file.name+' ('+(i+1)+' of '+files.length+')');
       const ref=await uploadFile(file,kind==='pdf'?'pdf':'cover');
       if(kind==='gallery') setImages(prev=>[...prev,ref]);
-      else if(kind==='pdf') setPdf(ref);
+      else if(kind==='pdf') {
+        setPdf(ref);
+        setPreviewNote('');
+        setStatus('Creating inside-page previews…');
+        const added:string[]=[];
+        try {
+          const {makePreviews}=await import('@/lib/pdf-previews');
+          const previews=await makePreviews(file);
+          for(const preview of previews){
+            setStatus('Uploading preview from page '+preview.page+'…');
+            added.push(await uploadFile(preview.file,'cover'));
+          }
+          setPreviewNote(added.length===3 ? 'Three previews generated. Review them before saving.' :
+            'Generated '+added.length+' of 3 previews. Add more images manually if needed.');
+        } catch {
+          setPreviewNote('PDF uploaded. Only '+added.length+' previews were created. Add any missing images manually.');
+        }
+        setImages(prev=>[...prev.filter(url=>!generated.includes(url)),...added]);
+        setGenerated(added);
+      }
       else setCover(ref);
     }
     setStatus('Upload complete. Save the product to keep these changes.');
@@ -119,9 +140,11 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
       <input multiple className="admin-input mt-2 font-normal" type="file" accept="image/png,image/jpeg,image/webp"
         disabled={busy||saving} onChange={e=>upload(e.currentTarget,'gallery')}/>
     </label>
-    <p className="mt-2 text-sm">Choose one or more public preview images for “Inside the book”. PNG, JPEG or WebP, up to 8 MB each.</p>
+    <p className="mt-2 text-sm">PDF uploads automatically generate up to three public previews for “Inside the book”. You can also add your own images. PNG, JPEG or WebP, up to 8 MB each.</p>
+    {previewNote && <p role="status" className="mt-2 font-bold text-navy">{previewNote}</p>}
     <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
       {images.map((url,i)=><div className="rounded-xl bg-white p-2 text-center" key={url}>
+        {generated.includes(url) && <><input type="hidden" name="generatedImage" value={url}/><span className="text-xs font-bold text-teal-800">Auto preview</span></>}
         <input name="galleryImage" type="hidden" value={url}/>
         <img src={url} className="h-32 w-full object-contain" alt={'Preview '+(i+1)}/>
         <button type="button" className="mt-2 text-sm font-bold text-red-800" disabled={busy||saving}

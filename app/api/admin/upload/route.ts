@@ -3,17 +3,7 @@ import { getUser } from '@/lib/auth';
 import { uploadStore, uploadChunkSize, imageContentType } from '@/lib/uploads';
 import { randomUUID } from 'node:crypto';
 
-async function countPages(bytes:Uint8Array) {
-  try {
-    const { PDFDocument } = await import('pdf-lib');
-    const pdf = await PDFDocument.load(bytes, {updateMetadata:false});
-    const count = pdf.getPageCount();
-    return count > 0 ? count : null;
-  } catch {
-    // Encrypted PDFs may require manual entry.
-    return null;
-  }
-}
+import {pdfDetails} from '@/lib/pdf-details';
 
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
@@ -67,7 +57,7 @@ export async function POST(req: NextRequest) {
     await store.set(path, bytes.buffer);
     // Cleanup must not turn a successful file upload into an error.
     if (parts > 1) await Promise.allSettled(chunks.map((_, index) => store.delete(`${prefix}/${index}`)));
-    return NextResponse.json(isPdf ? { path: `blob:${path}`, pages: await countPages(bytes) } : { url: `/api/media/${path.slice('covers/'.length)}` });
+    return NextResponse.json(isPdf ? { path: `blob:${path}`, ...await pdfDetails(bytes) } : { url: `/api/media/${path.slice('covers/'.length)}` });
   } catch {
     return NextResponse.json({ error: 'Upload could not be completed. Please try again.' }, { status: 503 });
   }

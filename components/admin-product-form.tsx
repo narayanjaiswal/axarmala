@@ -1,5 +1,6 @@
 'use client';import {useState} from 'react';import {saveProduct} from '@/app/admin/actions';
 import {readGallery,isGalleryImage} from '@/lib/product-gallery';
+import {productCopy,type Source} from '@/lib/product-copy';
 type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
 const [error,setError] = useState('');
@@ -22,6 +23,14 @@ async function submit(event: React.FormEvent<HTMLFormElement>) {
   setSaving(false);
 }
 const [pages,setPages]=useState(product?.pages?.toString() ?? '');
+const [source,setSource]=useState<Source|null>(null);
+const [kind,setKind]=useState(product?.kind||'EBOOK');
+const [subject,setSubject]=useState(product?.subject||'General Learning');
+const [ageRange,setAgeRange]=useState(product?product.ageMin+'-'+product.ageMax:'3-6');
+const [name,setName]=useState(product?.name || undefined);
+const [slug,setSlug]=useState(product?.slug || undefined);
+const [description,setDescription]=useState(product?.description || undefined);
+const auto=source?productCopy(source,{kind,subject,ageRange,pages},name):null;
 const [pageNote,setPageNote]=useState('');
 const [pdf,setPdf]=useState(product?.pdfPath||'');const [cover,setCover]=useState(product?.coverUrl||'');const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
 const [images,setImages]=useState(()=>readGallery(product?.previewUrl).images);
@@ -37,6 +46,7 @@ if(!res.ok)throw new Error(data.error||'Upload failed');
 
     if(part===parts-1){
       if(kind==='pdf' && typeof data.path==='string') {
+        setSource({filename:file.name,title:data.title,topic:data.topic,samples:data.samples||[]});
         const detected=Number.isInteger(data.pages) && data.pages>0;
         setPages(detected ? String(data.pages) : '');
         setPageNote(!detected ? 'Enter the page count manually.' :
@@ -73,9 +83,9 @@ async function upload(input:HTMLInputElement,kind:'cover'|'gallery'|'pdf'){
 return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
   <input type="hidden" name="id" value={product?.id||''}/>
   <div className="col-span-full grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <label>Type<select className="admin-input" name="kind" defaultValue={product?.kind||'EBOOK'}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" defaultValue={product?.subject||'General Learning'}/></label>
+    <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
     <label>Age Range
-      <select required className="admin-input" name="ageRange" defaultValue={product?product.ageMin+'-'+product.ageMax:'3-6'}>
+      <select required className="admin-input" name="ageRange" value={ageRange} onChange={e=>setAgeRange(e.target.value)}>
         {[3,4,5,6].flatMap(min=>[3,4,5,6].filter(max=>max>=min).map(max=>
           <option key={min+'-'+max} value={min+'-'+max}>{min===max?min:min+'–'+max} years</option>
         ))}
@@ -88,8 +98,15 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
       <span className="block text-sm text-slate-600" role="status">{pageNote}</span>
     </label>
   </div>
-  <label>Name<input required className="admin-input" name="name" defaultValue={product?.name}/></label><label>URL slug<input className="admin-input" name="slug" defaultValue={product?.slug}/></label>
-  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" defaultValue={product?.description}/></label>
+  {auto && <div className="col-span-full rounded-xl bg-emerald-50 p-4 text-sm text-teal-950">
+    <p role="status">PDF suggestions are ready. Review the name, URL slug and description before saving.</p>
+    <button type="button" className="mt-2 font-bold underline" onClick={()=>{
+      if ((name || slug || description) && !window.confirm('Replace the name, URL slug and description with new PDF suggestions? Changing a published URL may break existing links.')) return;
+      setName(undefined); setSlug(undefined); setDescription(undefined);
+    }}>Regenerate all three fields</button>
+  </div>}
+  <label>Name<input required className="admin-input" name="name" value={name ?? auto?.name ?? ''} onChange={e=>setName(e.target.value==='' && !source?undefined:e.target.value)}/></label><label>URL slug<input className="admin-input" name="slug" value={slug ?? auto?.slug ?? ''} onChange={e=>setSlug(e.target.value==='' && !source?undefined:e.target.value)}/></label>
+  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
   <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
     <label className="font-bold">Upload Cover Image
       <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"

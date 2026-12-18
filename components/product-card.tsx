@@ -15,7 +15,7 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
       <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-amber-50">
         {product.coverUrl ? (
           <img src={product.coverUrl} alt={product.name + ' cover'}
-            className="absolute inset-0 h-full w-full object-contain object-center" />
+            className="absolute inset-0 h-full w-full object-cover object-top" />
         ) : (
           <span aria-hidden className="absolute inset-0 grid place-items-center text-7xl">📚</span>
         )}

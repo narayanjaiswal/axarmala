@@ -56,7 +56,7 @@ export default async function ProductDetail({params,searchParams}:Props) {
       <span aria-current="page" className="break-words text-slate-600">{p.name}</span>
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
-      <div className="rounded-[2rem] bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-100 p-6 text-center md:p-10">
+      <div className="mx-auto w-full min-w-0 max-w-xl rounded-2xl bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-100 pb-6 text-center lg:max-w-none">
         <BookGallery key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
         {gallery.sample && <a className="btn-secondary mt-7" href={gallery.sample} target="_blank" rel="noreferrer">Preview sample pages</a>}
       </div>

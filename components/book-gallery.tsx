@@ -26,13 +26,14 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
   }
   const origin=point.x+'% '+point.y+'%';
   return <>
-    <div ref={frame} className="relative mx-auto aspect-[4/5] w-full max-w-[432px] select-none overflow-hidden rounded-xl bg-white shadow-xl"
+    <div ref={frame} className="relative w-full select-none overflow-hidden rounded-xl bg-white shadow-xl"
       style={{containerType:'inline-size',touchAction:zoom?'none':'auto',cursor:zoom?'crosshair':'zoom-in'}}
       onPointerMove={move} onPointerLeave={()=>setHover(false)}
       onPointerDown={e=>{if(zoom)e.currentTarget.setPointerCapture(e.pointerId);move(e);}}
       onPointerCancel={()=>setHover(false)}>
       <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
-        className="absolute inset-0 h-full w-full object-contain"/>
+        onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
+        className="block h-auto w-full"/>
       {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
         <img src={current.src} alt="" className="h-full w-full bg-white object-contain"
@@ -51,8 +52,8 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
         setPoint(p=>({x:clamp(p.x+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0)),
           y:clamp(p.y+(e.key==='ArrowDown'?5:e.key==='ArrowUp'?-5:0))}));
       }}>{zoom?'Turn off magnifier':'Magnify 2.5×'}</button>
-    <p className="mt-2 text-sm text-slate-700">{zoom?'Drag on the image or use the arrow keys.':'Hover over the image or tap Magnify.'}</p>
-    {images.length>0 && <section className="mt-6 text-left">
+    <p className="mt-2 px-4 text-sm text-slate-700">{zoom?'Drag on the image or use the arrow keys.':'Hover over the image or tap Magnify.'}</p>
+    {images.length>0 && <section className="mt-6 px-4 text-left md:px-6">
       <h2 className="mb-3 text-xl font-bold">Inside the book</h2>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {pages.map((page,i)=><button type="button" key={page.src+i}

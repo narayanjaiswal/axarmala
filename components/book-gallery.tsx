@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 const middle = {x:50,y:50};
 const clamp = (n:number) => Math.max(0,Math.min(100,n));
@@ -15,6 +16,21 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
   const [point,setPoint]=useState(middle);
   const [hover,setHover]=useState(false);
   const [zoom,setZoom]=useState(false);
+  const [preview,setPreview]=useState<number|null>(null);
+  const enlarged=preview===null ? undefined : pages[preview];
+  useEffect(()=>{
+    if(preview===null) return;
+    const close=()=>setPreview(null);
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape') close();};
+    window.addEventListener('keydown',escape);
+    window.addEventListener('blur',close);
+    window.addEventListener('scroll',close,true);
+    return ()=>{
+      window.removeEventListener('keydown',escape);
+      window.removeEventListener('blur',close);
+      window.removeEventListener('scroll',close,true);
+    };
+  },[preview]);
   const current=pages[index] || pages[0];
   if(!current) return <div className="py-16 text-7xl" aria-label="Book">📚</div>;
 
@@ -54,16 +70,24 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
       }}>{zoom?'Turn off magnifier':'Magnify 2.5×'}</button>
     <p className="mt-2 px-4 text-sm text-slate-700">{zoom?'Drag on the image or use the arrow keys.':'Hover over the image or tap Magnify.'}</p>
     {images.length>0 && <section className="mt-6 px-4 text-left md:px-6">
-      <h2 className="mb-3 text-xl font-bold">Inside the book</h2>
+      <h2 className="mb-1 text-xl font-bold">Inside the book</h2>
+      <p className="mb-3 text-sm text-slate-700">Hover for a full-screen preview. Click or tap to show the image above.</p>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
         {pages.map((page,i)=><button type="button" key={page.src+i}
           aria-label={'Show '+page.label} aria-pressed={current===page}
-          onClick={()=>{setIndex(i);setHover(false);setZoom(false);setPoint(middle);
+          onPointerEnter={e=>{if(e.pointerType==='mouse') setPreview(i);}}
+          onPointerLeave={()=>setPreview(null)}
+          onPointerCancel={()=>setPreview(null)}
+          onClick={()=>{setPreview(null);setIndex(i);setHover(false);setZoom(false);setPoint(middle);
             frame.current?.scrollIntoView({block:'nearest',inline:'nearest'});}}
           className={'rounded-xl bg-white p-1 shadow-sm focus-visible:outline-offset-4 '+(current===page?'ring-2 ring-orange':'hover:ring-2 hover:ring-navy')}>
           <img src={page.src} loading="lazy" alt="" className="aspect-[4/5] w-full rounded-lg object-contain"/>
         </button>)}
       </div>
     </section>}
+    {enlarged && createPortal(
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] bg-black/90 p-2 sm:p-4">
+        <img key={enlarged.src} src={enlarged.src} alt="" className="h-full w-full object-contain"/>
+      </div>,document.body)}
   </>;
 }

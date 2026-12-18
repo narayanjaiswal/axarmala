@@ -109,3 +109,12 @@ model Coupon {
   enabled    Boolean   @default(true)
   expiresAt  DateTime?
 }
+
+model WorksheetEvent {
+  id String @id
+  category String
+  data Json
+  version String
+  createdAt DateTime @default(now())
+  @@index([category, createdAt])
+}

@@ -2,9 +2,22 @@ import {cookies} from 'next/headers';
 import {EncryptJWT,jwtDecrypt} from 'jose';
 import {createHmac} from 'node:crypto';
 import {getUser} from '@/lib/auth';
-import {getStore} from '@netlify/blobs';
+import {db} from '@/lib/db';
+import {randomUUID} from 'node:crypto';
 
-export const worksheetStore=()=>getStore({name:'worksheet-access',consistency:'strong'});
+// Existing Netlify deployments run prisma generate without applying schema changes.
+let ready:Promise<void>|undefined;
+export async function worksheetDb(){
+  ready??=(async()=>{
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS "WorksheetEvent" (
+      "id" TEXT PRIMARY KEY, "category" TEXT NOT NULL, "data" JSONB NOT NULL,
+      "version" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)`;
+    await db.$executeRaw`CREATE INDEX IF NOT EXISTS "WorksheetEvent_category_createdAt_idx"
+      ON "WorksheetEvent" ("category","createdAt")`;
+  })().catch(error=>{ready=undefined;throw error;});
+  await ready;
+  return db.worksheetEvent;
+}
 export function digest(...values:string[]){
   const secret=process.env.SESSION_SECRET;
   if(!secret || secret.length<32) throw new Error('Worksheet session unavailable');
@@ -33,17 +46,11 @@ export async function reader(){
 
 export type DownloadRecord={id:string;email:string;countryCode:string;name:string;format:string;time:number};
 export async function recentDownloads():Promise<DownloadRecord[]>{
-  return (await worksheetStore().get('recent-downloads',{type:'json'}))??[];
+  const table=await worksheetDb();
+  const rows=await table.findMany({where:{category:'download'},orderBy:{createdAt:'desc'},take:100});
+  return rows.map(row=>row.data as unknown as DownloadRecord);
 }
 export async function recordDownload(entry:DownloadRecord){
-  const store=worksheetStore();
-  for(let i=0;i<5;i++){
-    const old=await store.getWithMetadata('recent-downloads',{type:'json'});
-    if(old && !old.etag) throw new Error('Missing download version');
-    const rows:DownloadRecord[]=old?.data??[];
-    const result=await store.setJSON('recent-downloads',[entry,...rows].slice(0,100),
-      old?{onlyIfMatch:old.etag}:{onlyIfNew:true});
-    if(result.modified) return;
-  }
-  throw new Error('Worksheet log busy');
+  const table=await worksheetDb();
+  await table.create({data:{id:entry.id,category:'download',version:randomUUID(),data:{...entry}}});
 }

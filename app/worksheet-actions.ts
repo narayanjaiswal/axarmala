@@ -1,9 +1,9 @@
 'use server';
 
 import {cookies,headers} from 'next/headers';
-import {randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
+import {randomUUID,randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
-import {cookieOptions,digest,signInReader,worksheetStore} from '@/lib/worksheet-access';
+import {cookieOptions,digest,signInReader,worksheetDb} from '@/lib/worksheet-access';
 import {welcomeEmail} from '@/lib/welcome-email';
 import {resolveStoreCountry} from '@/lib/store-country';
 
@@ -21,14 +21,15 @@ async function send(email:string,message:{subject:string;textContent:string;html
 }
 
 async function reserve(key:string,limit:number,delay:number){
-  const store=worksheetStore();
-  const old=await store.getWithMetadata(key,{type:'json'});
-  if(old && !old.etag) return false;
+  const table=await worksheetDb();
+  const old=await table.findUnique({where:{id:key}});
+  const prior=old?.data as {count:number;start:number;last:number}|undefined;
   const now=Date.now();
-  const count=old && now-old.data.start<3600000?old.data.count:0;
-  if(count>=limit || (old && now-old.data.last<delay)) return false;
-  return (await store.setJSON(key,{start:count?old?.data.start:now,last:now,count:count+1},
-    old?{onlyIfMatch:old.etag}:{onlyIfNew:true})).modified;
+  const count=prior && now-prior.start<3600000?prior.count:0;
+  if(count>=limit || (prior && now-prior.last<delay)) return false;
+  const data={version:randomUUID(),createdAt:new Date(),data:{start:count&&prior?prior.start:now,last:now,count:count+1}};
+  if(!old) return (await table.createMany({data:[{id:key,category:'rate',...data}],skipDuplicates:true})).count===1;
+  return (await table.updateMany({where:{id:key,version:old.version},data})).count===1;
 }
 export async function requestCode(value:string){
   const parsed=emailSchema.safeParse(value);
@@ -41,7 +42,10 @@ export async function requestCode(value:string){
   const nonce=randomBytes(24).toString('hex');
   const code=String(randomInt(100000,1000000));
   const key='code/'+digest('email',email);
-  await worksheetStore().setJSON(key,{proof:digest('otp',email,nonce,code),tries:5,expires:Date.now()+600000});
+  const table=await worksheetDb();
+  const state={version:randomUUID(),createdAt:new Date(),data:{proof:digest('otp',email,nonce,code),tries:5,expires:Date.now()+600000}};
+  await table.upsert({where:{id:key},create:{id:key,category:'challenge',...state},update:state});
+  if(randomInt(100)===0) await table.deleteMany({where:{category:{in:['challenge','rate']},createdAt:{lt:new Date(Date.now()-7200000)}}});
   await send(email,{subject:'Your Axarmala sign-in code',
     textContent:'Use '+code+' to sign in for free worksheets. Valid for 10 minutes. Do not share this code.',
     htmlContent:'<h2>Axarmala</h2><p>Enter this code to download free worksheets.</p><strong style="font-size:32px;letter-spacing:5px">'+code+'</strong><p>Valid for 10 minutes. Do not share this code. If you did not request it, ignore this email.</p>'});
@@ -54,13 +58,16 @@ export async function verifyCode(value:string,code:string){
   const jar=await cookies();
   const nonce=jar.get(challenge)?.value;
   if(!nonce || !/^\d{6}$/.test(code)) return {error:invalid};
-  const store=worksheetStore();
+  const table=await worksheetDb();
   const key='code/'+digest('email',email);
-  const old=await store.getWithMetadata(key,{type:'json'});
-  if(!old?.etag || !old.data.tries || old.data.expires<=Date.now()) return {error:invalid};
-  const match=timingSafeEqual(Buffer.from(old.data.proof),Buffer.from(digest('otp',email,nonce,code)));
-  const result=await store.setJSON(key,match?{tries:0}:{...old.data,tries:old.data.tries-1},{onlyIfMatch:old.etag});
-  if(!result.modified || !match) return {error:invalid};
+  const old=await table.findUnique({where:{id:key}});
+  const state=old?.data as {proof:string;tries:number;expires:number}|undefined;
+  if(!old || !state?.tries || state.expires<=Date.now()) return {error:invalid};
+  const match=timingSafeEqual(Buffer.from(state.proof),Buffer.from(digest('otp',email,nonce,code)));
+  const where={id:key,version:old.version};
+  const result=match ? await table.deleteMany({where}) :
+    await table.updateMany({where,data:{version:randomUUID(),data:{...state,tries:state.tries-1}}});
+  if(result.count!==1 || !match) return {error:invalid};
   await signInReader(email);
   jar.delete(challenge);
   try {

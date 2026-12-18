@@ -1,19 +1,20 @@
-'use client';
-
-import {useSearchParams,usePathname} from 'next/navigation';
 import {Search} from 'lucide-react';
 
-export function HeaderSearch({country,subjects,languages}:{country:string;subjects:string[];languages:string[]}){
-  const path=usePathname();
-  const params=useSearchParams();
+type FilterProps = {
+  country:string;
+  subjects:string[];
+  languages:string[];
+  kind?:string;
+  subject?:string;
+  language?:string;
+};
+
+export function HeaderSearch({country,subjects,languages,kind='',subject='',language=''}:FilterProps){
   const shop='/'+country+'/shop';
-  const kind=path===shop?params.get('kind')||'':'';
-  const subject=path===shop?params.get('subject')||'':'';
-  const language=path===shop?params.get('language')||'':'';
-  const input='input min-w-0 w-full bg-white text-sm font-semibold text-navy';
-  return <form key={JSON.stringify([path,kind,subject,language])} action={shop} method="get"
+  const input='min-h-12 min-w-0 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-navy shadow-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100';
+  return <form key={JSON.stringify([kind,subject,language])} action={shop} method="get"
     role="search" aria-label="Filter learning materials"
-    className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-5 py-4 md:grid-cols-[1fr_1fr_1fr_auto] lg:px-10">
+    className="mt-6 grid w-full min-w-0 grid-cols-1 gap-3 rounded-3xl border-2 border-amber-200 bg-amber-50 p-3 shadow-sm min-[420px]:grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
     <select aria-label="Format" name="kind" className={input} defaultValue={kind==='EBOOK'?'BOOKS':kind}>
       <option value="">All Format</option>
       <option value="BOOKS">All Books</option>
@@ -28,6 +29,6 @@ export function HeaderSearch({country,subjects,languages}:{country:string;subjec
       <option value="">All Language</option>
       {languages.map(l=><option key={l} value={l}>{l}</option>)}
     </select>
-    <button type="submit" className="btn gap-2"><Search size={18} aria-hidden/>Search</button>
+    <button type="submit" className="btn min-h-12 gap-2 !px-4 shadow-sm focus-visible:ring-2 focus-visible:ring-orange focus-visible:ring-offset-2"><Search size={18} aria-hidden/>Search</button>
   </form>;
 }

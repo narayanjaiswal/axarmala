@@ -1,15 +1,13 @@
-import {storeFilters} from '@/lib/store-filters';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Globe } from 'lucide-react';
 import { db } from '@/lib/db';
 import { Logo } from './logo';
 import { getUser } from '@/lib/auth';
-import { HeaderSearch } from './header-search';
 import { MainNav, type NavItem } from './main-nav';
 
 export async function Header({ country }: { country: string }) {
-  const [store, user, filters] = await Promise.all([db.country.findUnique({ where: { code: country } }), getUser(), storeFilters(country)]);
+  const [store, user] = await Promise.all([db.country.findUnique({ where: { code: country } }), getUser()]);
   const name = store?.name ?? country.toUpperCase();
   const currency = (store?.currency ?? 'usd').toUpperCase();
   const items: NavItem[] = [
@@ -46,9 +44,6 @@ export async function Header({ country }: { country: string }) {
           <MainNav items={items} />
         </Suspense>
       </div>
-      <Suspense fallback={null}>
-        <HeaderSearch country={country} subjects={filters.subjects} languages={filters.languages}/>
-      </Suspense>
     </header>
   );
 }

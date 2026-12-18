@@ -7,9 +7,8 @@ type Row = {code:string;name:string;currency:string;amount?:number;compareAt?:nu
 
 export function BookPrices({productId,name,pages,ageMin,ageMax,rows}:{productId:string;name:string;pages:number;ageMin:number;ageMax:number;rows:Row[]}) {
   const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState('');
   const [error,setError]=useState('');
-  const [saved,setSaved]=useState(() => {
+  const [saved]=useState(() => {
     const priority: Record<string,number> = { in: 0, au: 1, sg: 2 };
     const rank = (row:Row) => priority[row.code.toLowerCase()] ?? 3;
     return [...rows].sort((a,b) => rank(a)-rank(b));
@@ -18,31 +17,29 @@ export function BookPrices({productId,name,pages,ageMin,ageMax,rows}:{productId:
     event.preventDefault();
     if (busy) return;
     const data=new FormData(event.currentTarget);
-    const next=saved.map(row=>{
+    saved.forEach(row=>{
       const code=row.code;
       const raw=String(data.get('amount-'+code) || '');
       const compare=String(data.get('compareAt-'+code) || '');
-      if (!raw && !compare && row.amount===undefined) return row;
+      if (!raw && !compare && row.amount===undefined) return;
       const amount=raw ? Math.round(Number(raw)*100) : undefined;
       const compareAt=Math.round(Number(compare)*100)||null;
       const enabled=data.has('enabled-'+code);
       if (amount!==row.amount || compareAt!==(row.compareAt??null) || enabled!==row.enabled || !raw)
         data.append('countryCode',code);
-      return {...row,amount,compareAt,enabled};
     });
     setError('');
-    if (!data.has('countryCode')) {setMessage('No price changes to save.');return;}
+    if (!data.has('countryCode')) {window.location.assign('/admin?tab=products&notice=unchanged');return;}
     setBusy(true);
-    setMessage('');
     try {
       const result=await savePrices(data);
       if(result.error) setError(result.error);
-      else {setSaved(next);setMessage('Prices saved for '+name+'.');}
+      else window.location.assign('/admin?tab=products&notice=prices-saved');
     } catch {
       setError('Could not confirm the save. Check your connection and try again.');
     } finally {setBusy(false);}
   }
-  return <form className="card p-6" onSubmit={submit} onChange={()=>{setMessage('');setError('');}}>
+  return <form className="card p-6" onSubmit={submit} onChange={()=>{setError('');}}>
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <h2 className="min-w-0 break-words text-xl font-black text-navy">{name}</h2>
       <span className="whitespace-nowrap rounded-full bg-teal-100 px-3 py-1 text-sm font-bold text-teal-900">{pages} {pages===1?'page':'pages'}</span>
@@ -57,7 +54,6 @@ export function BookPrices({productId,name,pages,ageMin,ageMax,rows}:{productId:
     </fieldset>
     <div className="mt-5 border-t pt-4">
       {error && <p role="alert" className="mb-3 text-red-800">{error}</p>}
-      {message && <p role="status" className="mb-3 text-teal-800">{message}</p>}
       <button type="submit" disabled={busy || !rows.length} className="btn w-full">{busy?'Saving…':'Save Price'}</button>
     </div>
   </form>;

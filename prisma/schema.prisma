@@ -60,6 +60,7 @@ model Product {
   updatedAt   DateTime       @updatedAt
   prices      ProductPrice[]
   orderItems  OrderItem[]
+  languageInfo ProductLanguage?
 }
 
 model ProductPrice {
@@ -117,4 +118,10 @@ model WorksheetEvent {
   version String
   createdAt DateTime @default(now())
   @@index([category, createdAt])
+}
+
+model ProductLanguage {
+  productId String @id
+  language String
+  product Product @relation(fields:[productId], references:[id], onDelete:Cascade)
 }

@@ -15,7 +15,7 @@ export function freeWorksheets(country:string,query='') {
     const text=[s.name,s.subject,s.description,'free worksheets printable pdf'].join(' ').toLowerCase();
     return terms.every(t=>text.includes(t));
   }).map(s=>({
-    ...s,id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
+    ...s,language:s.slug.startsWith('hindi-')?'Hindi':'English',id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
     coverUrl:'/worksheet-previews/'+s.slug+'.jpg',
     previewUrl:null,pdfPath:null,
     prices:[{countryCode:country,amount:0,compareAt:null,country:{currency:'USD'}}]

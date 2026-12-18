@@ -1,3 +1,4 @@
+import {storeFilters} from '@/lib/store-filters';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Globe } from 'lucide-react';
@@ -8,7 +9,7 @@ import { HeaderSearch } from './header-search';
 import { MainNav, type NavItem } from './main-nav';
 
 export async function Header({ country }: { country: string }) {
-  const [store, user] = await Promise.all([db.country.findUnique({ where: { code: country } }), getUser()]);
+  const [store, user, filters] = await Promise.all([db.country.findUnique({ where: { code: country } }), getUser(), storeFilters(country)]);
   const name = store?.name ?? country.toUpperCase();
   const currency = (store?.currency ?? 'usd').toUpperCase();
   const items: NavItem[] = [
@@ -22,9 +23,6 @@ export async function Header({ country }: { country: string }) {
     <header className="border-b border-amber-100 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-3 px-3 py-3 sm:justify-between sm:px-5 lg:flex-nowrap lg:gap-x-6 lg:px-10">
         <Logo priority href={'/' + country} />
-        <div className="order-last w-full lg:order-none lg:max-w-xl lg:flex-1">
-          <HeaderSearch country={country} />
-        </div>
         <div className="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto">
         <span
           className="inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-200 bg-cream px-3 py-2 text-sm font-semibold text-navy"
@@ -48,6 +46,9 @@ export async function Header({ country }: { country: string }) {
           <MainNav items={items} />
         </Suspense>
       </div>
+      <Suspense fallback={null}>
+        <HeaderSearch country={country} subjects={filters.subjects} languages={filters.languages}/>
+      </Suspense>
     </header>
   );
 }

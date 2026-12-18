@@ -1,4 +1,6 @@
 'use server';
+import {ensureLanguages} from '@/lib/product-language';
+
 import {ageRanges} from '@/lib/age-ranges';
 import {uploadStore} from '@/lib/uploads';
 
@@ -32,6 +34,8 @@ export async function saveProduct(form: FormData): Promise<{error: string; clean
   const slug = slugify(str(form,'slug') || name);
   const description = str(form,'description');
   const kind = str(form,'kind');
+  const language=str(form,'language').replace(/\s+/g,' ');
+  if(!language || language.length>50) return {error:'Enter a language of up to 50 characters.'};
   const range=str(form,'ageRange');
   if (!ageRanges.includes(range)) return {error:'Choose an age range.'};
   const [ageMin,ageMax]=range.split('-').map(Number);
@@ -54,6 +58,7 @@ export async function saveProduct(form: FormData): Promise<{error: string; clean
   };
   let previous:string|null=null;
   try {
+    await ensureLanguages();
     const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true,published:true,pdfPath:true}}) : null;
     const original=str(form,'originalPdfPath') || null;
     if(id && (!current || current.pdfPath!==original))
@@ -66,8 +71,8 @@ export async function saveProduct(form: FormData): Promise<{error: string; clean
     }
     if(current?.published && !pdfPath) return {error:'A published book needs a downloadable PDF.'};
     const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample,form.getAll('generatedImage').map(String));
-    if (id) await db.product.update({where:{id,pdfPath:original,published:current?.published},data:{...data,previewUrl}});
-    else await db.product.create({data:{...data,previewUrl,published:false}});
+    if (id) await db.product.update({where:{id,pdfPath:original,published:current?.published},data:{...data,previewUrl,languageInfo:{upsert:{create:{language},update:{language}}}}});
+    else await db.product.create({data:{...data,previewUrl,published:false,languageInfo:{create:{language}}}});
   } catch (err) {
     const code = err instanceof Error && 'code' in err ? String(err.code) : 'unknown';
     if (code === 'P2002') return {error:'The URL slug “'+slug+'” is already in use. Edit the existing book or choose a different URL slug.'};

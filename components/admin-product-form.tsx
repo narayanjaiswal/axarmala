@@ -3,7 +3,7 @@ import {readGallery,isGalleryImage} from '@/lib/product-gallery';
 import {ageRanges} from '@/lib/age-ranges';
 import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
-type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
+type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
 const [error,setError] = useState('');
 async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -116,8 +116,15 @@ async function upload(input:HTMLInputElement,kind:'cover'|'gallery'|'pdf'){
 }
 return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
   <input type="hidden" name="id" value={product?.id||''}/>
-  <div className="col-span-full grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div className="col-span-full grid gap-3 sm:grid-cols-2 lg:grid-cols-5 [&>label]:min-w-0">
     <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
+    <label className="min-w-0">Language
+      <input required className="admin-input" name="language" list="product-languages" maxLength={50}
+        defaultValue={product?.languageInfo?.language||'English'}/>
+      <datalist id="product-languages">
+        {['English','Hindi','Bengali','Gujarati','Kannada','Malayalam','Marathi','Punjabi','Tamil','Telugu','Multilingual'].map(lang=><option key={lang} value={lang}/>)}
+      </datalist>
+    </label>
     <label>Age Range
       <select required className="admin-input" name="ageRange" value={ageRange} disabled={busy||saving} onChange={e=>{setAgeRange(e.target.value);setAgeNote('');}}>
         {ageRanges.map(range=>{

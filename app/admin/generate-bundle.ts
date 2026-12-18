@@ -1,4 +1,6 @@
 'use server';
+import {ensureLanguages} from '@/lib/product-language';
+
 
 import {createHash,randomUUID} from 'node:crypto';
 import {PDFDocument} from 'pdf-lib';
@@ -15,9 +17,10 @@ export async function generateBundle(form:FormData) {
   const discount=Number(form.get('discount'));
   if(ids.length<2 || ids.length>6 || !Number.isInteger(discount) || discount<0 || discount>90)
     return {error:'Select 2–6 books and enter a discount from 0 to 90%.'};
+  await ensureLanguages();
   const books=await db.product.findMany({
     where:{id:{in:ids},kind:{in:['EBOOK','WORKBOOK']},published:true},
-    include:{prices:{where:{enabled:true,amount:{gt:0},country:{enabled:true}}}},
+    include:{languageInfo:true,prices:{where:{enabled:true,amount:{gt:0},country:{enabled:true}}}},
     orderBy:{name:'asc'}
   });
   if(books.length!==ids.length || books.some(b=>!b.pdfPath?.startsWith('blob:pdf/')))
@@ -34,6 +37,8 @@ export async function generateBundle(form:FormData) {
     return amount<50 || total>1000000 ? [] : [{countryCode,amount,compareAt:amount<total?total:null,enabled:true}];
   });
   if(!prices.length) return {error:'No shared valid prices. Check each book’s enabled country prices or lower the discount.'};
+  const languages=new Set(books.map(b=>b.languageInfo?.language||'English'));
+  const language=languages.size===1?[...languages][0]:'Multilingual';
   const names=books.map(b=>b.name);
   const title=names.join(' + ')+' Bundle';
   const name=title.length<=150?title:books.length+'-Book Learning Bundle for Ages '+ageMin+'–'+ageMax;
@@ -61,7 +66,7 @@ export async function generateBundle(form:FormData) {
     const covers=books.map(b=>b.coverUrl).filter(isGalleryImage);
     await store.set(key,new Uint8Array(data).buffer);
     await db.product.create({data:{
-      kind:'BUNDLE',published:false,featured:false,name,slug,ageMin,ageMax,pages,
+      kind:'BUNDLE',languageInfo:{create:{language}},published:false,featured:false,name,slug,ageMin,ageMax,pages,
       subject:books.every(b=>b.subject===books[0].subject)?books[0].subject:'General Learning',
       description:'Download '+books.length+' printable books in one '+pages+'-page PDF. Includes '+names.join(' • ')+'.',
       pdfPath:'blob:'+key,coverUrl:covers[0]??books[0].coverUrl,previewUrl:writeGallery(covers.slice(1),null),

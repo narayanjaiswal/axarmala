@@ -1,3 +1,4 @@
+import {freeWorksheets} from '@/lib/free-worksheets';
 import { NextRequest, NextResponse } from 'next/server';
 import { searchProducts } from '@/lib/search';
 import { resolveStoreCountry } from '@/lib/store-country';
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   if (!q) return NextResponse.json({ country, results: [] });
   try {
     const products = await searchProducts(country, { q, take: 6 });
-    const results = products.flatMap(p => {
+    const sheets=freeWorksheets(country,q).map(s=>({id:s.id,name:s.name,kind:s.kind,href:'/'+country+'/worksheets/'+s.slug,coverUrl:s.coverUrl,price:'Free'}));
+    const results = [...sheets,...products.flatMap(p => {
       const price = pickPrice(p.prices, country);
       if (!price) return [];
       return [{
@@ -24,7 +26,7 @@ export async function GET(req: NextRequest) {
         coverUrl: p.coverUrl,
         price: money(price.amount, price.country.currency, country),
       }];
-    });
+    })].slice(0,6);
     return NextResponse.json({ country, results }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('search', error);

@@ -1,3 +1,4 @@
+import {freeWorksheets} from '@/lib/free-worksheets';
 import { db } from '@/lib/db';
 import { searchWhere } from '@/lib/search';
 import { pickPrice, pricesFor } from '@/lib/pricing';
@@ -15,10 +16,11 @@ const results = kind === 'BOOKS'
       orderBy: { createdAt: 'desc' },
     })
   : await searchProducts(country, { q: query, kind: kind === 'FREE' ? 'WORKSHEET' : kind });
-const products = kind === 'FREE'
+const extras=(!kind||kind==='FREE'||kind==='WORKSHEET')?freeWorksheets(country,query):[];
+const products = [...extras,...(kind === 'FREE'
   ? results.filter(p => pickPrice(p.prices, country)?.amount === 0)
-  : results;
-const kindLabel=kind&&KIND_LABEL[kind];return <main className="section min-h-[70vh]"><p className="font-bold uppercase tracking-widest text-orange">Browse our collection</p><h1 className="mt-2 text-5xl font-black text-navy">{query?<>Results for “{query}”</>:kindLabel || 'Learning materials'}</h1><p className="mt-4 text-slate-600">Discover fun, printable activities for little explorers aged 3–6.</p><form role="search" aria-label="Filter learning materials" className="my-9 flex flex-wrap gap-3"><label className="sr-only" htmlFor="shop-q">Search learning materials</label><input id="shop-q" type="search" className="input max-w-sm" name="q" placeholder="Search learning materials…" defaultValue={query}/><label className="sr-only" htmlFor="shop-kind">Format</label><select id="shop-kind" name="kind" defaultValue={kind||''} className="input max-w-xs">
+  : results).filter(p=>!extras.some(sheet=>sheet.slug===p.slug))];
+const kindLabel=kind&&KIND_LABEL[kind];return <main className="section min-h-[70vh]"><p className="font-bold uppercase tracking-widest text-orange">Browse our collection</p><h1 className="mt-2 text-5xl font-black text-navy">{query?<>Results for “{query}”</>:kindLabel || 'Learning materials'}</h1><p className="mt-4 text-slate-600">{kind==='FREE'?'Choose a worksheet to download a free image or printable PDF.':'Discover fun, printable activities for little explorers.'}</p><form role="search" aria-label="Filter learning materials" className="my-9 flex flex-wrap gap-3"><label className="sr-only" htmlFor="shop-q">Search learning materials</label><input id="shop-q" type="search" className="input max-w-sm" name="q" placeholder="Search learning materials…" defaultValue={query}/><label className="sr-only" htmlFor="shop-kind">Format</label><select id="shop-kind" name="kind" defaultValue={kind||''} className="input max-w-xs">
   <option value="">All Formats</option>
   <option value="BOOKS">All Books</option>
   <option value="BUNDLE">Bundled Books</option>

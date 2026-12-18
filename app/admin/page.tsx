@@ -1,3 +1,4 @@
+import { productPath } from '@/lib/product-path';
 import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
 export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice}=await searchParams;const tab=section==='products'&&edit?'upload':section;const country=tab==='products'?await resolveStoreCountry():'';
@@ -7,7 +8,7 @@ const [countries,products,orders]=await Promise.all([db.country.findMany({orderB
     <div className="flex min-w-[12rem] flex-wrap items-center gap-2 font-bold">
       <Link className="rounded-lg bg-slate-100 px-3 py-2" href={'/admin?tab=upload&edit='+p.id}>Edit</Link>
       <Link className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900" prefetch={false}
-        href={'/'+country+'/products/'+encodeURIComponent(p.slug)+'?preview=1'} target="_blank" rel="noopener noreferrer">Preview</Link>
+        href={productPath(country,p)+'?preview=1'} target="_blank" rel="noopener noreferrer">Preview</Link>
       <Link className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900" href={'/admin?tab=pricing&edit='+p.id}>Pricing</Link>
       <form action={setPublication}>
         <input type="hidden" name="id" value={p.id}/>

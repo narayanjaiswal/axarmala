@@ -1,3 +1,4 @@
+import { productPath } from '@/lib/product-path';
 import Link from 'next/link';
 import { ProductPrice } from '@/components/product-price';
 import { pickPrice } from '@/lib/pricing';
@@ -7,7 +8,7 @@ type CardProduct={id:string;slug:string;name:string;description:string;kind:stri
 
 export function ProductCard({product,country}:{product:CardProduct;country:string}) {
   const price = pickPrice(product.prices,country);
-  const href = `/${country}/products/${product.slug}`;
+  const href = productPath(country,product);
   return <article className="card mx-auto flex w-full min-w-0 max-w-sm flex-col overflow-hidden">
     <Link href={href} aria-label={`View details for ${product.name}`}
       className="group flex flex-1 flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy">
@@ -31,7 +32,7 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
       </div>
     </Link>
     {price?.amount !== 0 && <div className="px-2 pb-4">
-      <ProductActions id={product.id} country={country} slug={product.slug}
+      <ProductActions id={product.id} country={country} returnPath={href}
         ready={!!product.pdfPath && !!price && price.amount>0} priced={!!price}/>
     </div>}
   </article>;

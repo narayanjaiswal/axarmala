@@ -1,3 +1,4 @@
+import { productPath } from '@/lib/product-path';
 import { guestReady } from '@/lib/guest-account';
 import { NextRequest,NextResponse } from 'next/server';import {z} from 'zod';import {db} from '@/lib/db';import {getUser} from '@/lib/auth';import {stripe} from '@/lib/stripe';import {resolveStoreCountry} from '@/lib/store-country';import {hasPriceFor,pricesFor,pickPrice} from '@/lib/pricing';
 export const runtime='nodejs';
@@ -11,7 +12,7 @@ const order=await db.order.create({data:{userId:user?.id ?? null,email:user?.ema
   ? 'https://axarmala-store--axarmala.netlify.app'
   : new URL(process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin).origin;
 const cancelPath = data.source === 'product' && items.length === 1
-  ? '/'+country.code+'/products/'+encodeURIComponent(items[0].product.slug)
+  ? productPath(country.code,items[0].product)
   : '/'+country.code+'/cart';
 const session=await stripe().checkout.sessions.create({ui_mode:'hosted',mode:'payment',...(user ? {customer_email:user.email} : {
   custom_text:{submit:{message:'After payment, we will use your email to create or find your Axarmala account for PDF downloads.'}}

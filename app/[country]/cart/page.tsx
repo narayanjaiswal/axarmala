@@ -1,3 +1,4 @@
+import { productPath } from '@/lib/product-path';
 import Link from 'next/link';
 import { cartIds, updateCart } from '@/lib/cart';
 import { Checkout } from '@/components/cart';
@@ -28,7 +29,7 @@ export default async function Cart({params, searchParams}:{
     return <li key={id} className="flex flex-wrap items-center gap-4 border-b py-5">
       {book?.coverUrl && <img alt="" src={book.coverUrl} className="w-16 rounded-lg"/>}
       <div className="min-w-0 flex-1 break-words font-bold">
-        {book ? <Link href={`/${country}/products/${book.slug}`}>{book.name}</Link> : 'Removed title'}
+        {book ? <Link href={productPath(country,book)}>{book.name}</Link> : 'Removed title'}
         <p>{price && currency && price.amount > 0 ? money(price.amount,currency,country)+' '+currency : 'Unavailable for checkout'}</p>
       </div>
       <form action={updateCart.bind(null,id,false)}><button className="underline">Remove</button></form>

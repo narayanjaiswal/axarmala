@@ -36,6 +36,8 @@ export function WorksheetDownloads({slug,initial}:{slug:string;initial:Reader|nu
         <button type="button" className="btn-secondary" onClick={()=>run(()=>download('png'))}>Download as Image</button>
         <button type="button" className="btn" onClick={()=>run(()=>download('pdf'))}>Download as PDF</button>
       </div>
+      <p className="text-center text-sm font-bold text-teal-800">Kids Friendly Actual Size = 18.5cm X 25cm</p>
+      <p className="text-center text-sm text-slate-600">For accurate sizing, print the PDF at <strong>Actual Size (100%)</strong>.</p>
     </> : <form className="space-y-3" onSubmit={e=>{
       e.preventDefault();
       run(async()=>{

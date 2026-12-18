@@ -10,7 +10,7 @@ export function ParentInfo({country}:{country:string}) {
   ['Where can I find my purchase?',
     <>After payment, sign in with the email address you used at checkout and open <Link className="font-bold text-teal-800 underline" href="/account">My downloads</Link>.</>],
   ['Can I print just one activity?',
-    'Yes. Open the PDF, choose Print and enter the page number you want. Choose “Fit” in the print settings to keep the artwork inside the paper edges.'],
+    'Yes. Open the PDF, choose Print and enter the page number you want. For free worksheets, select “Actual Size” (100%) to print at 18.5 cm × 25 cm.'],
   ['Can we try an activity for free?',
     <>Visit <Link className="font-bold text-teal-800 underline" href={`/${country}/shop?kind=FREE`}>Free Worksheets</Link> to find a printable activity you can try together.</>],
 ] as const;

@@ -6,11 +6,12 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 const middle = {x:50,y:50};
 const clamp = (n:number) => Math.max(0,Math.min(100,n));
 
-export function BookGallery({name,cover,images}:{name:string;cover:string|null;images:string[]}) {
+export function BookGallery({name,cover,images,worksheet=false}:{worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
   const pages = [
-    ...(cover ? [{src:cover,label:'Cover'}] : []),
+    ...(cover ? [{src:cover,label:worksheet?'Worksheet preview':'Cover'}] : []),
     ...images.map((src,i)=>({src,label:'Page preview '+(i+1)}))
   ];
+  const viewer=useRef<HTMLDialogElement>(null);
   const frame=useRef<HTMLDivElement>(null);
   const [index,setIndex]=useState(0);
   const [point,setPoint]=useState(middle);
@@ -49,7 +50,7 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
       onPointerCancel={()=>setHover(false)}>
       <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
         onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
-        className="block h-auto w-full"/>
+        width={worksheet?962:undefined} height={worksheet?1300:undefined} className="block h-auto w-full"/>
       {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
         <img src={current.src} alt="" className="h-full w-full bg-white object-contain"
@@ -58,6 +59,15 @@ export function BookGallery({name,cover,images}:{name:string;cover:string|null;i
           style={{left:point.x+'%',top:point.y+'%'}}/>
       </div>}
     </div>
+    {worksheet && <>
+      <button type="button" className="mx-1 mt-4 rounded-full bg-white px-4 py-2 font-bold text-navy shadow-sm ring-1 ring-sky-200"
+        onClick={()=>{setZoom(false);setHover(false);viewer.current?.showModal();}}>Full screen</button>
+      <dialog ref={viewer} aria-label={name} className="fixed inset-0 m-auto h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-slate-950/90"
+        onClick={e=>{if(e.target===e.currentTarget)viewer.current?.close();}}>
+        <button type="button" className="mx-auto my-2 block rounded-full bg-white px-5 py-2 font-bold text-navy" onClick={()=>viewer.current?.close()}>Close preview</button>
+        <img src={current.src} alt={name} className="mx-auto h-[calc(100dvh-4rem)] w-auto max-w-full object-contain"/>
+      </dialog>
+    </>}
     <button type="button" className="mt-4 rounded-full bg-navy px-5 py-2 font-bold text-white"
       aria-pressed={zoom}
       onClick={()=>{setPoint(middle);setHover(false);setZoom(!zoom);}}

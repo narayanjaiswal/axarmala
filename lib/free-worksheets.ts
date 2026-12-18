@@ -16,7 +16,7 @@ export function freeWorksheets(country:string,query='') {
     return terms.every(t=>text.includes(t));
   }).map(s=>({
     ...s,language:s.slug.startsWith('hindi-')?'Hindi':'English',id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
-    coverUrl:'/worksheet-previews/'+s.slug+'.jpg',
+    coverUrl:'/worksheet-previews/'+s.slug+'-preview.webp',
     previewUrl:null,pdfPath:null,
     prices:[{countryCode:country,amount:0,compareAt:null,country:{currency:'USD'}}]
   }));

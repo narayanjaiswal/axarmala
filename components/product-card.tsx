@@ -8,14 +8,15 @@ type CardProduct={id:string;slug:string;name:string;description:string;kind:stri
 
 export function ProductCard({product,country}:{product:CardProduct;country:string}) {
   const price = pickPrice(product.prices,country);
+  const worksheet = product.kind==='WORKSHEET' && price?.amount===0;
   const href = productPath(country,product);
   return <article className="card mx-auto flex w-full min-w-0 max-w-sm flex-col overflow-hidden">
     <Link href={href} aria-label={`View details for ${product.name}`}
       className="group flex flex-1 flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy">
-      <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gradient-to-br from-sky-50 via-white to-amber-50">
+      <div className={'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gradient-to-br '+(worksheet?'flex items-center justify-center from-sky-100 via-emerald-50 to-amber-100':'from-sky-50 via-white to-amber-50')}>
         {product.coverUrl ? (
           <img src={product.coverUrl} alt={product.name + ' cover'}
-            className={'absolute inset-0 h-full w-full '+(product.kind==='WORKSHEET' && price?.amount===0?'object-contain':'object-cover object-top')} />
+            className={worksheet?'h-[94%] w-auto rounded-md bg-white object-contain shadow-md ring-1 ring-slate-900/10 motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]':'absolute inset-0 h-full w-full object-cover object-top'} />
         ) : (
           <span aria-hidden className="absolute inset-0 grid place-items-center text-7xl">📚</span>
         )}

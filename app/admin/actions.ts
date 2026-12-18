@@ -1,4 +1,5 @@
 'use server';
+import {ageRanges} from '@/lib/age-ranges';
 import {uploadStore} from '@/lib/uploads';
 
 const uploadedPdf = /^blob:pdf\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.pdf$/i;
@@ -32,7 +33,7 @@ export async function saveProduct(form: FormData): Promise<{error: string; clean
   const description = str(form,'description');
   const kind = str(form,'kind');
   const range=str(form,'ageRange');
-  if (!/^[3-6]-[3-6]$/.test(range)) return {error:'Choose an age range.'};
+  if (!ageRanges.includes(range)) return {error:'Choose an age range.'};
   const [ageMin,ageMax]=range.split('-').map(Number);
   const images=form.getAll('galleryImage').map(String);
   if (!images.every(isGalleryImage)) return {error:'Please upload the gallery images again.'};
@@ -44,8 +45,6 @@ export async function saveProduct(form: FormData): Promise<{error: string; clean
     return {error:'Description must be 10–5,000 characters. Current length: '+description.length+'.'};
   if (kind !== 'EBOOK' && kind !== 'WORKBOOK' && kind !== 'WORKSHEET' && kind !== 'BUNDLE')
     return {error:'Select a valid product type.'};
-  if (!Number.isInteger(ageMin) || !Number.isInteger(ageMax) || ageMin < 3 || ageMax > 6 || ageMin > ageMax)
-    return {error:'Choose ages from 3 to 6, with the minimum age first.'};
   if (!Number.isInteger(pages) || pages < 1 || pages > 2000)
     return {error:'Enter a whole number of pages from 1 to 2,000.'};
   const data = {

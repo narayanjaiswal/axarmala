@@ -1,5 +1,6 @@
 'use client';import {useState} from 'react';import {saveProduct} from '@/app/admin/actions';
 import {readGallery,isGalleryImage} from '@/lib/product-gallery';
+import {ageRanges} from '@/lib/age-ranges';
 import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
 type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
@@ -119,9 +120,10 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
     <label>Age Range
       <select required className="admin-input" name="ageRange" value={ageRange} disabled={busy||saving} onChange={e=>{setAgeRange(e.target.value);setAgeNote('');}}>
-        {[3,4,5,6].flatMap(min=>[3,4,5,6].filter(max=>max>=min).map(max=>
-          <option key={min+'-'+max} value={min+'-'+max}>{min===max?min:min+'–'+max} years</option>
-        ))}
+        {ageRanges.map(range=>{
+          const [min,max]=range.split('-');
+          return <option key={range} value={range}>{min===max?min:min+'–'+max} years</option>;
+        })}
       </select>
       <span role="status" className="block text-sm text-slate-600">{ageNote}</span>
     </label>

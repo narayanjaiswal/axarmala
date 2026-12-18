@@ -1,3 +1,4 @@
+import {ageRanges} from './age-ranges';
 // Only use explicit age labels. Page numbers and activity counts are not ages.
 export function readAge(...values:(string|undefined)[]) {
   for(const value of values){
@@ -7,7 +8,7 @@ export function readAge(...values:(string|undefined)[]) {
       || text.match(/\bage\b[\s:’'.,-]*(\d{1,2})\b(?!\s*(?:[-+]|to\b|months?))/i);
     if(match){
       const low=Number(match[1]),high=Number(match[2]||match[1]);
-      if(low>=3 && high<=6 && low<=high) return low+'-'+high;
+      if(ageRanges.includes(low+'-'+high)) return low+'-'+high;
     }
   }
   return null;

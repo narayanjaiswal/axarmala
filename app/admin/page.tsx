@@ -23,7 +23,7 @@ const [countries,products,orders]=await Promise.all([db.country.findMany({orderB
   <p className="text-slate-600">Enter local prices, such as 4.99 AUD or 149 INR. Leave new prices blank to keep the existing fallback. Save each book separately.</p>
   {edit && <Link className="inline-block font-bold underline" href="/admin?tab=products">← Product List</Link>}
   {edit && !editing && <p>Product not found.</p>}
-  {products.filter(p=>!edit||p.id===edit).map(p=><BookPrices key={p.id} productId={p.id} name={p.name} rows={countries.map(c=>{
+  {products.filter(p=>!edit||p.id===edit).map(p=><BookPrices key={p.id} productId={p.id} name={p.name} pages={p.pages} ageMin={p.ageMin} ageMax={p.ageMax} rows={countries.map(c=>{
     const price=p.prices.find(x=>x.countryCode===c.code);
     return {code:c.code,name:c.name,currency:c.currency,amount:price?.amount,compareAt:price?.compareAt,enabled:price?.enabled??true};
   })}/>)}

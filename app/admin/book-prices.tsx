@@ -5,7 +5,7 @@ import { savePrices } from './actions';
 
 type Row = {code:string;name:string;currency:string;amount?:number;compareAt?:number|null;enabled:boolean};
 
-export function BookPrices({productId,name,rows}:{productId:string;name:string;rows:Row[]}) {
+export function BookPrices({productId,name,pages,ageMin,ageMax,rows}:{productId:string;name:string;pages:number;ageMin:number;ageMax:number;rows:Row[]}) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [error,setError]=useState('');
@@ -43,7 +43,13 @@ export function BookPrices({productId,name,rows}:{productId:string;name:string;r
     } finally {setBusy(false);}
   }
   return <form className="card p-6" onSubmit={submit} onChange={()=>{setMessage('');setError('');}}>
-    <h2 className="mb-4 text-xl font-black text-navy">{name}</h2>
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <h2 className="min-w-0 break-words text-xl font-black text-navy">{name}</h2>
+      <span className="whitespace-nowrap rounded-full bg-teal-100 px-3 py-1 text-sm font-bold text-teal-900">{pages} {pages===1?'page':'pages'}</span>
+      <span className="whitespace-nowrap rounded-full bg-sky-100 px-3 py-1 text-sm font-bold text-sky-900">
+        {ageMin===ageMax ? 'Age '+ageMin : 'Ages '+ageMin+'–'+ageMax}
+      </span>
+    </div>
     <p className="mb-4 text-sm text-slate-600">Use Compare at for the original price. Leave it blank to show only the selling price.</p>
     <input type="hidden" name="productId" value={productId}/>
     <fieldset disabled={busy} className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">

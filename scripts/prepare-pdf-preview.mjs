@@ -1,4 +1,4 @@
-import {mkdirSync,cpSync} from 'node:fs';
+import {mkdirSync,cpSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
 const root=dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
@@ -18,3 +18,10 @@ for(const variant of ['lstm','simd-lstm']){
   cpSync(resolve('tesseract.js-core/'+file),join(ocr,file));
 }
 cpSync(resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),join(ocr,'eng.traineddata.gz'));
+
+// Bundle originals only into the server download handler.
+const sheets='private/worksheets';
+const files=readdirSync(sheets).filter(name=>/^[a-z0-9-]+\.(pdf|png)$/.test(name));
+writeFileSync('lib/worksheet-data.json',JSON.stringify(Object.fromEntries(
+  files.map(name=>[name,readFileSync(join(sheets,name)).toString('base64')])
+)));

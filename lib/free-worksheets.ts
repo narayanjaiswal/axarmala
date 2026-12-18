@@ -16,7 +16,7 @@ export function freeWorksheets(country:string,query='') {
     return terms.every(t=>text.includes(t));
   }).map(s=>({
     ...s,id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
-    coverUrl:'/free-printables/'+s.slug+'.png',file:'/free-printables/'+s.slug+'.pdf',
+    coverUrl:'/worksheet-previews/'+s.slug+'.jpg',
     previewUrl:null,pdfPath:null,
     prices:[{countryCode:country,amount:0,compareAt:null,country:{currency:'USD'}}]
   }));

@@ -1,3 +1,5 @@
+import {reader} from '@/lib/worksheet-access';
+import {WorksheetDownloads} from '@/components/worksheet-downloads';
 import {freeWorksheets} from '@/lib/free-worksheets';
 import { productPath, productSection } from '@/lib/product-path';
 import { getUser } from '@/lib/auth';
@@ -84,13 +86,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
         <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
         <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
-          {sheet ? <>
-            <p className="mb-4 font-bold text-teal-800">Free download · No sign-in required</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <a className="btn-secondary text-center" href={sheet.coverUrl} download={sheet.slug+'.png'}>Download as Image</a>
-              <a className="btn text-center" href={sheet.file} download={sheet.slug+'.pdf'}>Download as PDF</a>
-            </div>
-          </> : available && price && currency ? <>
+          {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : available && price && currency ? <>
             <ProductActions id={p.id} country={country} returnPath={productPath(country,p)} ready priced/>
             <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :

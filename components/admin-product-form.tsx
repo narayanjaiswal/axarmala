@@ -1,5 +1,6 @@
 'use client';import {useState} from 'react';import {saveProduct} from '@/app/admin/actions';
 import {readGallery,isGalleryImage} from '@/lib/product-gallery';
+import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
 type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
@@ -26,6 +27,7 @@ const [pages,setPages]=useState(product?.pages?.toString() ?? '');
 const [source,setSource]=useState<Source|null>(null);
 const [kind,setKind]=useState(product?.kind||'EBOOK');
 const [subject,setSubject]=useState(product?.subject||'General Learning');
+const [ageNote,setAgeNote]=useState('');
 const [ageRange,setAgeRange]=useState(product?product.ageMin+'-'+product.ageMax:'3-6');
 const [name,setName]=useState(product?.name || undefined);
 const [slug,setSlug]=useState(product?.slug || undefined);
@@ -48,6 +50,16 @@ if(!res.ok)throw new Error(data.error||'Upload failed');
 
     if(part===parts-1){
       if(kind==='pdf' && typeof data.path==='string') {
+        let range=readAge(...(data.samples||[]),data.title,data.topic,file.name);
+        if(!range){
+          setStatus('Checking the cover for an age range…');
+          try {
+            const {coverAge}=await import('@/lib/cover-age');
+            range=await coverAge(file);
+          } catch { /* Keep manual entry available if OCR is unavailable. */ }
+        }
+        if(range) setAgeRange(range);
+        setAgeNote(range?'Detected from PDF upload. Please review.':'No supported age detected. Check the selected ages.');
         setSource({filename:file.name,title:data.title,topic:data.topic,samples:data.samples||[]});
         const detected=Number.isInteger(data.pages) && data.pages>0;
         setPages(detected ? String(data.pages) : '');
@@ -106,11 +118,12 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
   <div className="col-span-full grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
     <label>Age Range
-      <select required className="admin-input" name="ageRange" value={ageRange} onChange={e=>setAgeRange(e.target.value)}>
+      <select required className="admin-input" name="ageRange" value={ageRange} disabled={busy||saving} onChange={e=>{setAgeRange(e.target.value);setAgeNote('');}}>
         {[3,4,5,6].flatMap(min=>[3,4,5,6].filter(max=>max>=min).map(max=>
           <option key={min+'-'+max} value={min+'-'+max}>{min===max?min:min+'–'+max} years</option>
         ))}
       </select>
+      <span role="status" className="block text-sm text-slate-600">{ageNote}</span>
     </label>
     <label>Number of Pages
       <input className="admin-input" name="pages" required type="number" min="1" max="2000"

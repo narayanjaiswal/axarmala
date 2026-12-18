@@ -8,3 +8,13 @@ for(const file of ['pdf.min.mjs','pdf.worker.min.mjs'])
   cpSync(join(root,'legacy/build',file),join(dest,file));
 for(const item of ['standard_fonts','cmaps','LICENSE'])
   cpSync(join(root,item),join(dest,item),{recursive:true});
+
+const resolve=createRequire(import.meta.url).resolve;
+const ocr='public/age-ocr-v1';
+mkdirSync(ocr,{recursive:true});
+cpSync(resolve('tesseract.js/dist/worker.min.js'),join(ocr,'worker.min.js'));
+for(const variant of ['lstm','simd-lstm']){
+  const file='tesseract-core-'+variant+'.wasm.js';
+  cpSync(resolve('tesseract.js-core/'+file),join(ocr,file));
+}
+cpSync(resolve('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),join(ocr,'eng.traineddata.gz'));

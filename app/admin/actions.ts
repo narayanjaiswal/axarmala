@@ -1,9 +1,26 @@
 'use server';
+import {uploadStore} from '@/lib/uploads';
+
+const uploadedPdf = /^blob:pdf\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.pdf$/i;
+
+async function retirePdf(path:string) {
+  if (!uploadedPdf.test(path)) return false;
+  for (let attempt=0; attempt<3; attempt++) {
+    try {
+      if (await db.product.findFirst({where:{pdfPath:path},select:{id:true}})) return true;
+      await uploadStore().delete(path.slice(5));
+      return true;
+    } catch {
+      if (attempt<2) await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
+    }
+  }
+  return false;
+}
 import {isGalleryImage,readGallery,writeGallery} from '@/lib/product-gallery';
 import {revalidatePath} from 'next/cache';import {redirect} from 'next/navigation';import {db} from '@/lib/db';import {requireAdmin} from '@/lib/auth';import {z} from 'zod';
 const str=(form:FormData,name:string)=>String(form.get(name)||'').trim();
 const slugify=(text:string)=>text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
-export async function saveProduct(form: FormData): Promise<{error: string}> {
+export async function saveProduct(form: FormData): Promise<{error: string; cleanupWarning?:boolean}> {
   try {
     await requireAdmin();
   } catch {
@@ -36,21 +53,33 @@ export async function saveProduct(form: FormData): Promise<{error: string}> {
     ageMin, ageMax, pages, pdfPath, subject:str(form,'subject') || 'General Learning',
     coverUrl:str(form,'coverUrl') || null, featured:form.get('featured') === 'on'
   };
+  let previous:string|null=null;
   try {
-    const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true,published:true}}) : null;
+    const current = id ? await db.product.findUnique({where:{id},select:{previewUrl:true,published:true,pdfPath:true}}) : null;
+    const original=str(form,'originalPdfPath') || null;
+    if(id && (!current || current.pdfPath!==original))
+      return {error:'The saved PDF changed. Reload this product before editing it again.'};
+    if(pdfPath!==original || !id) {
+      if(original && !pdfPath) return {error:'Upload a replacement PDF first.'};
+      if(pdfPath && (!uploadedPdf.test(pdfPath) || !await uploadStore().getMetadata(pdfPath.slice(5))))
+        return {error:'The new PDF is unavailable. Upload it again before saving.'};
+      previous=current?.pdfPath ?? null;
+    }
     if(current?.published && !pdfPath) return {error:'A published book needs a downloadable PDF.'};
     const previewUrl=writeGallery(images,readGallery(current?.previewUrl).sample,form.getAll('generatedImage').map(String));
-    if (id) await db.product.update({where:{id},data:{...data,previewUrl}});
+    if (id) await db.product.update({where:{id,pdfPath:original,published:current?.published},data:{...data,previewUrl}});
     else await db.product.create({data:{...data,previewUrl,published:false}});
   } catch (err) {
     const code = err instanceof Error && 'code' in err ? String(err.code) : 'unknown';
     if (code === 'P2002') return {error:'The URL slug “'+slug+'” is already in use. Edit the existing book or choose a different URL slug.'};
-    if (code === 'P2025') return {error:'This book no longer exists. Check the product list in another tab.'};
+    if (code === 'P2025') return {error:'This book changed or was removed. Reload the product list before retrying.'};
     console.error('Admin product save failed', {code, operation:id?'update':'create'});
     return {error:'Could not confirm the save. Check the product list in another tab before retrying.'};
   }
+  const cleanupWarning=previous ? !(await retirePdf(previous)) : false;
+  if(cleanupWarning) console.error('Previous PDF cleanup failed',{id,previous});
   revalidatePath('/admin');
-  return {error:''};
+  return {error:'',cleanupWarning};
 }
 export async function saveCountry(form:FormData){await requireAdmin();const code=z.string().regex(/^[a-z]{2}$/).parse(str(form,'code').toLowerCase());const currency=z.string().regex(/^[a-z]{3}$/).parse(str(form,'currency').toLowerCase());const name=z.string().min(2).max(90).parse(str(form,'name'));await db.country.upsert({where:{code},update:{name,currency,enabled:form.get('enabled')==='on'},create:{code,name,currency,enabled:form.get('enabled')==='on'}});revalidatePath('/admin');redirect('/admin?tab=countries')}
 export async function savePrices(form: FormData) {

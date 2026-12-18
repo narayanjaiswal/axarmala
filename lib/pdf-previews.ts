@@ -41,14 +41,6 @@ export async function makePreviews(file:File) {
           if(pixels[i]+pixels[i+1]+pixels[i+2]<700) marks++;
         }
         if(marks < pixels.length/28*0.002) continue;
-        ctx.save();
-        ctx.translate(canvas.width/2,canvas.height/2);
-        ctx.rotate(-Math.PI/6);
-        ctx.font='bold '+Math.round(canvas.width/15)+'px sans-serif';
-        ctx.textAlign='center';
-        ctx.fillStyle='rgba(28,47,90,0.18)';
-        ctx.fillText('Axarmala.com · Preview',0,0,canvas.width*0.88);
-        ctx.restore();
         const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));
         if(blob) previews.push({page:n,file:new File([blob],'preview-'+n+'.jpg',{type:'image/jpeg'})});
       } catch { /* Skip unreadable pages and try nearby pages. */ }

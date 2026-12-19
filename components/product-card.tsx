@@ -1,3 +1,4 @@
+import {addBook} from '@/lib/add-book';
 import { productPath } from '@/lib/product-path';
 import Link from 'next/link';
 import { ProductPrice } from '@/components/product-price';
@@ -33,7 +34,8 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
       </div>
     </Link>
     {price?.amount !== 0 && <div className="px-2 pb-4">
-      <ProductActions id={product.id} country={country} returnPath={href}
+      {product.kind!=='WORKSHEET'&&<p className="mb-2 text-center text-xs font-bold text-slate-600">E-Book · <Link className="underline" href={href}>Choose format</Link></p>}
+      <ProductActions add={addBook} id={product.id} country={country} returnPath={href}
         ready={!!product.pdfPath && !!price && price.amount>0} priced={!!price}/>
     </div>}
   </article>;

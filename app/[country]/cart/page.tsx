@@ -1,3 +1,5 @@
+import {baseId,formatOf,labels,quote,validKey} from '@/lib/formats';
+import {digitalRate,ensureDigital} from '@/lib/digital';
 import { productPath } from '@/lib/product-path';
 import Link from 'next/link';
 import { cartIds, updateCart } from '@/lib/cart';
@@ -14,12 +16,13 @@ export default async function Cart({params, searchParams}:{
   const {country} = await params;
   const ids = await cartIds(country);
   const books = await db.product.findMany({
-    where:{ id:{in:ids}, published:true }, include:pricesFor(country)
+    where:{ id:{in:ids.map(baseId)}, published:true }, include:pricesFor(country)
   });
+  const rate=await digitalRate(country);
   const groups = new Map<string,{id:string;amount:number}[]>();
   const rows = ids.map(id => {
-    const book = books.find(b => b.id === id);
-    const price = book?.pdfPath ? pickPrice(book.prices,country) : undefined;
+    const book = books.find(b => b.id === baseId(id));
+    const price = book?.pdfPath ? quote(pickPrice(book.prices,country),book.kind==="WORKSHEET"?undefined:rate,formatOf(id)) : undefined;
     const currency = price?.country.currency.toUpperCase();
     if (price && currency && price.amount > 0) {
       const group = groups.get(currency) || [];
@@ -30,7 +33,7 @@ export default async function Cart({params, searchParams}:{
       {book?.coverUrl && <img alt="" src={book.coverUrl} className="w-16 rounded-lg"/>}
       <div className="min-w-0 flex-1 break-words font-bold">
         {book ? <Link href={productPath(country,book)}>{book.name}</Link> : 'Removed title'}
-        <p>{price && currency && price.amount > 0 ? money(price.amount,currency,country)+' '+currency : 'Unavailable for checkout'}</p>
+        <p className="text-sm text-teal-700">{labels[formatOf(id)]}</p><p>{price && currency && price.amount > 0 ? money(price.amount,currency,country)+' '+currency : 'Unavailable for checkout'}</p>
       </div>
       <form action={updateCart.bind(null,id,false)}><button className="underline">Remove</button></form>
     </li>;

@@ -15,7 +15,7 @@ const history=[
   ...(downloads||[]).map(d=>({id:d.id,time:d.time,email:d.email,country:d.countryCode,
     products:[d.name+' ('+d.format+')'],types:['Free Worksheet'],total:'Free',status:'Download issued'}))
 ].sort((a,b)=>b.time-a.time);
-const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.id===edit);return <div className="min-h-screen bg-slate-50"><header className="bg-navy text-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 p-6"><div><Link className="text-2xl font-black" href="/admin">⚙️ Axarmala Admin</Link><p className="text-sm text-blue-200">Manage your learning store</p></div><div className="flex items-center gap-3"><Link href="/" className="text-sm font-bold">View store →</Link><Logout/></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[220px_1fr]"><nav className="card flex flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:self-start">{[['overview','📊 Overview'],['upload','📤 Upload Product'],['products','📚 Product List'],['bundles','📦 Bundled Books'],['pricing','💰 Country pricing'],['countries','🌏 Countries'],['orders','🛒 Orders']].map(([t,label])=><Link key={t} href={'/admin?tab='+t} className={'block rounded-xl px-4 py-3 text-sm font-bold '+(tab===t?'bg-orange text-white':'hover:bg-slate-100')}>{label}</Link>)}</nav><main className="min-w-0"><h1 className="mb-6 text-3xl font-black text-navy">{tab==='overview'?'Dashboard':tab==='upload'?(editing?'Edit Product':'Upload Product'):bundles?'Bundled Books':tab==='products'?'Product List':tab==='pricing'?'Local pricing':tab==='countries'?'Allowed countries':'Orders'}</h1>{tab==='overview'&&<div className="grid gap-4 md:grid-cols-3"><div className="card p-7"><p>Products</p><p className="mt-2 text-4xl font-black text-navy">{products.length}</p></div><div className="card p-7"><p>Paid orders</p><p className="mt-2 text-4xl font-black text-navy">{paid.length}</p></div><div className="card p-7"><p>Enabled countries</p><p className="mt-2 text-4xl font-black text-navy">{countries.filter(c=>c.enabled).length}</p></div><p className="col-span-full text-sm text-slate-500">For revenue totals, see Orders, grouped by local currency; amounts in different currencies must not be added together.</p></div>}{tab==='upload'&&<AdminProductForm key={editing?.id||'new'} product={editing}/>}{(tab==='products'||bundles)&&<div className="space-y-4">
+const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.id===edit);return <div className="min-h-screen bg-slate-50"><header className="bg-navy text-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 p-6"><div><Link className="text-2xl font-black" href="/admin">⚙️ Axarmala Admin</Link><p className="text-sm text-blue-200">Manage your learning store</p></div><div className="flex items-center gap-3"><Link href="/" className="text-sm font-bold">View store →</Link><Logout/></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[220px_1fr]"><nav className="card flex flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:self-start">{[['overview','📊 Overview'],['upload','📤 Upload Product'],['products','📚 Product List'],['bundles','📦 Bundled Books'],['pricing','💰 Country pricing'],['countries','🌏 Countries'],['orders','🛒 Orders']].map(([t,label])=><Link key={t} href={'/admin?tab='+t} className={'block rounded-xl px-4 py-3 text-sm font-bold '+(tab===t?'bg-orange text-white':'hover:bg-slate-100')}>{label}</Link>)}</nav><main className="min-w-0"><h1 className="mb-6 text-3xl font-black text-navy">{tab==='overview'?'Dashboard':tab==='upload'?(editing?'Edit Product':'Upload Product'):bundles?'Bundled Books':tab==='products'?'Product List':tab==='pricing'?'Local pricing':tab==='countries'?'Allowed countries':'Orders'}</h1>{tab==='products'&&<form action={transfer} className="card p-4"><p>{notice}</p><button className="btn" name="step" value="Prepare catalogue snapshot">Prepare catalogue snapshot</button> <button className="btn" name="step" value="Remove temporary snapshot">Remove temporary snapshot</button></form>}{tab==='overview'&&<div className="grid gap-4 md:grid-cols-3"><div className="card p-7"><p>Products</p><p className="mt-2 text-4xl font-black text-navy">{products.length}</p></div><div className="card p-7"><p>Paid orders</p><p className="mt-2 text-4xl font-black text-navy">{paid.length}</p></div><div className="card p-7"><p>Enabled countries</p><p className="mt-2 text-4xl font-black text-navy">{countries.filter(c=>c.enabled).length}</p></div><p className="col-span-full text-sm text-slate-500">For revenue totals, see Orders, grouped by local currency; amounts in different currencies must not be added together.</p></div>}{tab==='upload'&&<AdminProductForm key={editing?.id||'new'} product={editing}/>}{(tab==='products'||bundles)&&<div className="space-y-4">
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}
   {notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
@@ -57,3 +57,33 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
     </tr>)}</tbody>
   </table></div>
 </>}</main></div></div>}
+
+import {requireAdmin} from '@/lib/auth';
+import {uploadStore} from '@/lib/uploads';
+import {createHash,randomUUID} from 'node:crypto';
+import {headers} from 'next/headers';
+const manifest='migration/catalogue-9ce349b7';
+const digest=(v:string|Buffer)=>createHash('sha256').update(v).digest('hex');
+function report(msg:string):never {redirect('/admin?tab=products&notice='+encodeURIComponent(msg))}
+async function inventory(){
+ return db.product.findMany({include:{prices:true,languageInfo:true},orderBy:{id:'asc'}})
+}
+async function transfer(form:FormData){
+ 'use server';
+ await requireAdmin();
+ if((await headers()).get('host')!=='axarmala-store--axarmala.netlify.app')throw Error('Source only');
+ const store=uploadStore();
+ if(form.get('step')==='Remove temporary snapshot'){
+ await store.delete(manifest);report('Temporary snapshot removed')
+ }
+ const products=await inventory();
+ const countries=await db.country.findMany({select:{code:true,currency:true}});
+ const raw=JSON.stringify({products,countries});
+ await store.set(manifest,raw);
+ const files=new Set<string>();
+ for(const p of products){
+ if(p.pdfPath)files.add(p.pdfPath.replace(/^blob:/,''));
+ for(const m of ((p.coverUrl||'')+' '+(p.previewUrl||'')).matchAll(/\/api\/media\/([a-f0-9-]+\.(?:png|jpg|webp))/gi))files.add('covers/'+m[1])
+ }
+ report(['Snapshot',digest(raw),products.length+' products',products.filter(p=>!p.published).length+' drafts',products.reduce((n,p)=>n+p.prices.length,0)+' prices',files.size+' assets',products.filter(p=>!p.pdfPath?.startsWith('blob:pdf/')).length+' non-blob PDFs'].join(' | '))
+}

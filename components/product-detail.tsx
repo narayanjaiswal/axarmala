@@ -1,3 +1,5 @@
+import {digitalRate} from '@/lib/digital';
+import {addBook} from '@/lib/add-book';
 import {reader} from '@/lib/worksheet-access';
 import {WorksheetDownloads} from '@/components/worksheet-downloads';
 import {freeWorksheets} from '@/lib/free-worksheets';
@@ -52,6 +54,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     permanentRedirect(productPath(country,p) + (query.size ? '?' + query.toString() : ''));
   }
   const gallery=readGallery(p.previewUrl);
+  const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
   const available = !!p.pdfPath && !!price && price.amount > 0;
   const currency = price?.country.currency.toUpperCase();
   const schema = {
@@ -76,21 +79,21 @@ export default async function ProductDetail({params,searchParams,section}:Props 
       <div className="min-w-0">
         <p className="font-extrabold text-teal-800">{p.subject} · {format}</p>
         <h1 className="my-4 break-words text-4xl font-extrabold leading-tight md:text-5xl">{p.name}</h1>
-        <div className="mb-5"><ProductPrice price={price} country={country}/></div>
+        <div className="mb-5">{rate&&price&&<span className="text-sm font-semibold">E-Book</span>}<ProductPrice price={price} country={country}/></div>
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="pill bg-sky-100">{ages}</span>
           <span className="pill bg-amber-100">{p.pages===1?'1 page':p.pages+' pages'}</span>
-          <span className="pill bg-emerald-100">{sheet?'18.5 cm × 25 cm · PNG & PDF':'Printable PDF'}</span>
+          <span className="pill bg-emerald-100">{sheet?'18.5 cm × 25 cm · PNG & PDF':'rate?'Online reading available':'Printable PDF'}</span>
         </div>
         <h2 className="mt-6 text-2xl font-bold">About this {format.toLowerCase()}</h2>
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
-        <p className="mt-5 font-semibold">Digital download only. No physical item will be shipped.</p>
+        <p className="mt-5 font-semibold">Digital product. No physical item will be shipped.</p>
         <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
-          {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : available && price && currency ? <>
-            <ProductActions id={p.id} country={country} returnPath={productPath(country,p)} ready priced/>
-            <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your PDF in My downloads after payment is confirmed.</p>
+          {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : (available || (p.pdfPath && rate)) ? <>
+            <ProductActions add={addBook} id={p.id} country={country} returnPath={productPath(country,p)} ready priced options={p.kind==='WORKSHEET'?undefined:{base:price&&price.amount>0?{amount:price.amount,country:{currency:price.country.currency}}:undefined,rate}}/>
+            <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your purchase in your learning library after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
-            <ProductActions id={p.id} country={country} returnPath={productPath(country,p)} ready={false} priced={!!price}/>}
+            <ProductActions add={addBook} id={p.id} country={country} returnPath={productPath(country,p)} ready={false} priced={!!price}/>}
         </fieldset>
       </div>
     </article>

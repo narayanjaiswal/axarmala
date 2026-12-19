@@ -43,7 +43,7 @@ export async function Header({ country }: { country: string }) {
         <Link href={'/' + country + '/cart'} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-300 bg-cream px-3 max-[360px]:px-2 max-[360px]:text-xs text-sm font-extrabold text-navy transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-orange sm:px-5 sm:text-base"><ShoppingCart size={19} aria-hidden="true"/> Cart</Link>
         <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-navy px-3 max-[360px]:px-2 max-[360px]:text-xs text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-blue-900 focus-visible:ring-2 focus-visible:ring-orange sm:px-5 sm:text-base" href={user ? '/account' : '/login'}>
           {user ? <FolderDown size={18} aria-hidden="true"/> : <UserRound size={18} aria-hidden="true"/>}
-          {user ? 'My downloads' : 'Sign in'}
+          {user ? 'My library' : 'Sign in'}
         </Link>
         </div>
       </div>

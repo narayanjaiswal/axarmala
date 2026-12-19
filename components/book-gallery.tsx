@@ -1,0 +1,103 @@
+'use client';
+
+import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+
+const middle = {x:50,y:50};
+const clamp = (n:number) => Math.max(0,Math.min(100,n));
+
+export function BookGallery({name,cover,images,worksheet=false}:{worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
+  const pages = [
+    ...(cover ? [{src:cover,label:worksheet?'Worksheet preview':'Cover'}] : []),
+    ...images.map((src,i)=>({src,label:'Page preview '+(i+1)}))
+  ];
+  const viewer=useRef<HTMLDialogElement>(null);
+  const frame=useRef<HTMLDivElement>(null);
+  const [index,setIndex]=useState(0);
+  const [point,setPoint]=useState(middle);
+  const [hover,setHover]=useState(false);
+  const [zoom,setZoom]=useState(false);
+  const [preview,setPreview]=useState<number|null>(null);
+  const enlarged=preview===null ? undefined : pages[preview];
+  useEffect(()=>{
+    if(preview===null) return;
+    const close=()=>setPreview(null);
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape') close();};
+    window.addEventListener('keydown',escape);
+    window.addEventListener('blur',close);
+    window.addEventListener('scroll',close,true);
+    return ()=>{
+      window.removeEventListener('keydown',escape);
+      window.removeEventListener('blur',close);
+      window.removeEventListener('scroll',close,true);
+    };
+  },[preview]);
+  const current=pages[index] || pages[0];
+  if(!current) return <div className="py-16 text-7xl" aria-label="Book">📚</div>;
+
+  function move(e:PointerEvent<HTMLDivElement>){
+    if(e.pointerType==='mouse') setHover(true);
+    else if(!zoom) return;
+    const box=e.currentTarget.getBoundingClientRect();
+    setPoint({x:clamp((e.clientX-box.left)*100/box.width),y:clamp((e.clientY-box.top)*100/box.height)});
+  }
+  const origin=point.x+'% '+point.y+'%';
+  return <>
+    <div ref={frame} className="relative w-full select-none overflow-hidden rounded-xl bg-white shadow-xl"
+      style={{containerType:'inline-size',touchAction:zoom?'none':'auto',cursor:zoom?'crosshair':'zoom-in'}}
+      onPointerMove={move} onPointerLeave={()=>setHover(false)}
+      onPointerDown={e=>{if(zoom)e.currentTarget.setPointerCapture(e.pointerId);move(e);}}
+      onPointerCancel={()=>setHover(false)}>
+      <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
+        onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
+        width={worksheet?962:undefined} height={worksheet?1300:undefined} className="block h-auto w-full"/>
+      {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
+        style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
+        <img src={current.src} alt="" className="h-full w-full bg-white object-contain"
+          style={{transform:'scale(2.5)',transformOrigin:origin}}/>
+        <div className="absolute aspect-square w-[44%] max-w-[188px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white ring-2 ring-navy"
+          style={{left:point.x+'%',top:point.y+'%'}}/>
+      </div>}
+    </div>
+    {worksheet && <>
+      <button type="button" className="mx-1 mt-4 rounded-full bg-white px-4 py-2 font-bold text-navy shadow-sm ring-1 ring-sky-200"
+        onClick={()=>{setZoom(false);setHover(false);viewer.current?.showModal();}}>Full screen</button>
+      <dialog ref={viewer} aria-label={name} className="fixed inset-0 m-auto h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-slate-950/90"
+        onClick={e=>{if(e.target===e.currentTarget)viewer.current?.close();}}>
+        <button type="button" className="mx-auto my-2 block rounded-full bg-white px-5 py-2 font-bold text-navy" onClick={()=>viewer.current?.close()}>Close preview</button>
+        <img src={current.src} alt={name} className="mx-auto h-[calc(100dvh-4rem)] w-auto max-w-full object-contain"/>
+      </dialog>
+    </>}
+    <button type="button" className="mt-4 rounded-full bg-navy px-5 py-2 font-bold text-white"
+      aria-pressed={zoom}
+      onClick={()=>{setPoint(middle);setHover(false);setZoom(!zoom);}}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){setZoom(false);setHover(false);return;}
+        if(!zoom || !['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key)) return;
+        e.preventDefault();
+        setPoint(p=>({x:clamp(p.x+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0)),
+          y:clamp(p.y+(e.key==='ArrowDown'?5:e.key==='ArrowUp'?-5:0))}));
+      }}>{zoom?'Turn off magnifier':'Magnify 2.5×'}</button>
+    <p className="mt-2 px-4 text-sm text-slate-700">{zoom?'Drag on the image or use the arrow keys.':'Hover over the image or tap Magnify.'}</p>
+    {images.length>0 && <section className="mt-6 px-4 text-left md:px-6">
+      <h2 className="mb-1 text-xl font-bold">Inside the book</h2>
+      <p className="mb-3 text-sm text-slate-700">Hover for a full-screen preview. Click or tap to show the image above.</p>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+        {pages.map((page,i)=><button type="button" key={page.src+i}
+          aria-label={'Show '+page.label} aria-pressed={current===page}
+          onPointerEnter={e=>{if(e.pointerType==='mouse') setPreview(i);}}
+          onPointerLeave={()=>setPreview(null)}
+          onPointerCancel={()=>setPreview(null)}
+          onClick={()=>{setPreview(null);setIndex(i);setHover(false);setZoom(false);setPoint(middle);
+            frame.current?.scrollIntoView({block:'nearest',inline:'nearest'});}}
+          className={'rounded-xl bg-white p-1 shadow-sm focus-visible:outline-offset-4 '+(current===page?'ring-2 ring-orange':'hover:ring-2 hover:ring-navy')}>
+          <img src={page.src} loading="lazy" alt="" className="aspect-[4/5] w-full rounded-lg object-contain"/>
+        </button>)}
+      </div>
+    </section>}
+    {enlarged && createPortal(
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] bg-black/90 p-2 sm:p-4">
+        <img key={enlarged.src} src={enlarged.src} alt="" className="h-full w-full object-contain"/>
+      </div>,document.body)}
+  </>;
+}

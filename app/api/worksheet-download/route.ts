@@ -1,0 +1,24 @@
+import {randomUUID} from 'node:crypto';
+import {reader,recordDownload} from '@/lib/worksheet-access';
+import {resolveStoreCountry} from '@/lib/store-country';
+import {freeWorksheets} from '@/lib/free-worksheets';
+import originals from '@/lib/worksheet-data.json';
+
+export async function POST(req:Request){
+  if(req.headers.get('x-worksheet')!=='download' || (req.headers.get('sec-fetch-site')??'same-origin')!=='same-origin')
+    return new Response(null,{status:403});
+  const user=await reader();
+  if(!user) return new Response(null,{status:401});
+  const {slug,format}=await req.json();
+  const countryCode=await resolveStoreCountry();
+  const sheet=freeWorksheets(countryCode).find(s=>s.slug===slug);
+  if(!sheet || (format!=='pdf' && format!=='png')) return new Response(null,{status:404});
+  const filename=sheet.slug+'.'+format;
+  const encoded=(originals as Record<string,string>)[filename];
+  if(!encoded) return new Response(null,{status:404});
+  await recordDownload({id:randomUUID(),email:user.email,countryCode,name:sheet.name,format:format.toUpperCase(),time:Date.now()});
+  return new Response(new Uint8Array(Buffer.from(encoded,'base64')),{headers:{
+    'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="'+filename+'"',
+    'Content-Type':format==='pdf'?'application/pdf':'image/png','X-Content-Type-Options':'nosniff'
+  }});
+}

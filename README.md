@@ -1,6 +1,6 @@
 # Axarmala — printable kids learning store
 
-Full-stack digital e-commerce website for parents of children aged **3–6**, built with Next.js 15, Prisma/PostgreSQL, Stripe Checkout and Supabase Storage.
+Full-stack digital e-commerce website for parents of children aged **3–6**, built with Next.js 15, Prisma/PostgreSQL, Stripe Checkout and Netlify Blobs file storage.
 
 ## Features
 - Country-specific storefronts: `/au`, `/in`, `/us`, `/gb`, `/ca`, `/nz`, `/sg`, plus additional codes configured by an administrator.
@@ -18,6 +18,18 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 5. In Stripe Dashboard, create webhook endpoint `https://YOUR_DOMAIN/api/webhook`, subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Enter its signing secret as `STRIPE_WEBHOOK_SECRET`.
 6. Set `NEXT_PUBLIC_SITE_URL=https://axarmala.com` in production, deploy the repository to Vercel and configure your domain DNS. Set all other secrets as Vercel environment variables.
 7. Test **all** enabled currencies in Stripe test mode and confirm real webhook fulfillment before switching to live keys.
+
+### Upload storage on Netlify
+
+New administrator uploads use the site's persistent Netlify Blobs store automatically;
+Supabase credentials and bucket setup are not required for new files. Cover images
+are served by `/api/media/[file]`. PDFs remain private and are streamed only after
+the existing paid-purchase check. Existing Supabase PDF paths continue to use the
+legacy signed-download flow and still require their original storage configuration.
+
+Uploads support PDFs up to 30MB and PNG, JPEG or WebP covers up to 8MB. The dashboard
+sends 3MB parts to stay below the per-request payload limit and assembles the file
+on the server. Save the product after upload to attach the new files to it.
 
 ### Important operational notes
 - **No payment without a PDF**: checkout requires published products with a stored PDF file.
@@ -49,19 +61,21 @@ In **Netlify → Site configuration → Environment variables**, add:
 - `ADMIN_PASSWORD` = a unique, private password of at least 12 characters
 - `SESSION_SECRET` = another independent random secret of at least 32 characters
 
-**Important:** Deploying with environment variables does *not* create a database
-user. Once the database schema is applied to the production database, run the
-following from a secure local environment or private CI runner with those
-same variables set:
+Administrator sign-in at `/login` accepts the server-side `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` configuration. On a matching login, it creates the missing
+administrator account or restores the configured account's administrator access
+and password. Passwords are stored only as bcrypt hashes. Environment credentials
+are never sent to the browser. A valid `SESSION_SECRET` is required before any
+account is created or updated by the authentication endpoint.
 
-```bash
-npm install
-npm run db:seed
-```
+After the first successful administrator login, `ADMIN_PASSWORD` can be removed
+from configuration; the saved database password continues to work. While it is
+configured, it remains a recovery credential for the configured administrator
+email. Changing it takes effect on the next deployment and successful login with
+the new credential. Ordinary customers continue to sign in using their saved
+account passwords. Open `/admin` after signing in.
 
-This seeds the countries and marks `teamspacinn@gmail.com` as administrator.
-The initial password is hashed using bcrypt before storage; it is not read
-from environment variables during login. Open `/login` and then `/admin`.
-The seed command does not reset the password of an *existing* account.
-After successful setup, remove `ADMIN_PASSWORD` from Netlify's environment
-variables. Never put the real password in `.env.example` or GitHub commits.
+The optional `npm run db:seed` command still seeds sample store data and can
+create the initial administrator, but is no longer required for administrator
+sign-in. That command does not reset an existing account's password.
+Never put the real password in `.env.example` or GitHub commits.

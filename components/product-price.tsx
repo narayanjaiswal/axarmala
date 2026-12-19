@@ -1,0 +1,26 @@
+import { money } from '@/lib/countries';
+
+type Price = { amount:number; compareAt:number|null; country:{ currency:string } };
+
+export function ProductPrice({ price, country }: { price:Price|undefined; country:string }) {
+  if (!price) return <p className="mt-2 font-bold text-slate-600">Price pending</p>;
+  const currency = price.country.currency.toUpperCase();
+  const previous = price.compareAt;
+  return (
+    <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+      <strong className="text-2xl font-extrabold text-teal-800">
+        <span className="sr-only">Price </span>
+        {price.amount === 0 ? 'Free' : money(price.amount,currency,country)+' '+currency}
+      </strong>
+      {previous !== null && previous > price.amount && <>
+        <del className="text-sm text-slate-600">
+          <span className="sr-only">Original price </span>
+          {money(previous,currency,country)}
+        </del>
+        <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-navy">
+          Save {money(previous-price.amount,currency,country)}
+        </span>
+      </>}
+    </p>
+  );
+}

@@ -83,7 +83,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="pill bg-sky-100">{ages}</span>
           <span className="pill bg-amber-100">{p.pages===1?'1 page':p.pages+' pages'}</span>
-          <span className="pill bg-emerald-100">{sheet?'18.5 cm × 25 cm · PNG & PDF':'rate?'Online reading available':'Printable PDF'}</span>
+          <span className="pill bg-emerald-100">{sheet?'18.5 cm × 25 cm · PNG & PDF':rate?'Online reading available':'Printable PDF'}</span>
         </div>
         <h2 className="mt-6 text-2xl font-bold">About this {format.toLowerCase()}</h2>
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>

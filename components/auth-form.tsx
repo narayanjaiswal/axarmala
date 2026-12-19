@@ -28,7 +28,7 @@ async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();set
         <ArrowLeft size={18} aria-hidden/> Back to home
       </Link>
       <div className="mx-auto grid w-full max-w-lg overflow-hidden rounded-[2rem] border-4 border-white bg-white shadow-[0_18px_60px_rgba(16,43,102,0.12)] lg:max-w-none lg:grid-cols-[1fr_1fr]">
-        <div className="relative h-36 overflow-hidden rounded-[1.75rem] bg-sky-100 sm:h-48 lg:order-last lg:h-auto">
+        <div className="relative h-36 overflow-hidden rounded-[1.75rem] bg-sky-100 sm:h-48 lg:h-auto">
           <img src="/storytime-adventures-banner.png" alt="" fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover object-[80%_52%] lg:object-[84%_center]"/>
           <div className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-navy/90 to-transparent px-9 pb-9 pt-28 lg:block">

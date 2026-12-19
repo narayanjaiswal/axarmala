@@ -15,10 +15,10 @@ const history=[
   ...(downloads||[]).map(d=>({id:d.id,time:d.time,email:d.email,country:d.countryCode,
     products:[d.name+' ('+d.format+')'],types:['Free Worksheet'],total:'Free',status:'Download issued'}))
 ].sort((a,b)=>b.time-a.time);
-const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.id===edit);return <div className="min-h-screen bg-slate-50"><header className="bg-navy text-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 p-6"><div><Link className="text-2xl font-black" href="/admin">⚙️ Axarmala Admin</Link><p className="text-sm text-blue-200">Manage your learning store</p></div><div className="flex items-center gap-3"><Link href="/" className="text-sm font-bold">View store →</Link><Logout/></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[220px_1fr]"><nav className="card flex flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:self-start">{[['overview','📊 Overview'],['upload','📤 Upload Product'],['products','📚 Product List'],['bundles','📦 Bundled Books'],['pricing','💰 Country pricing'],['countries','🌏 Countries'],['orders','🛒 Orders']].map(([t,label])=><Link key={t} href={'/admin?tab='+t} className={'block rounded-xl px-4 py-3 text-sm font-bold '+(tab===t?'bg-orange text-white':'hover:bg-slate-100')}>{label}</Link>)}</nav><main className="min-w-0"><h1 className="mb-6 text-3xl font-black text-navy">{tab==='overview'?'Dashboard':tab==='upload'?(editing?'Edit Product':'Upload Product'):bundles?'Bundled Books':tab==='products'?'Product List':tab==='pricing'?'Local pricing':tab==='countries'?'Allowed countries':'Orders'}</h1>{tab==='products'&&<form action={transfer} className="card p-4"><p>{notice}</p><button className="btn" name="step" value="Check catalogue">Check catalogue</button> <button className="btn" name="step" value="Copy files">Copy files</button> <button className="btn" name="step" value="Import catalogue">Import catalogue</button></form>}{tab==='overview'&&<div className="grid gap-4 md:grid-cols-3"><div className="card p-7"><p>Products</p><p className="mt-2 text-4xl font-black text-navy">{products.length}</p></div><div className="card p-7"><p>Paid orders</p><p className="mt-2 text-4xl font-black text-navy">{paid.length}</p></div><div className="card p-7"><p>Enabled countries</p><p className="mt-2 text-4xl font-black text-navy">{countries.filter(c=>c.enabled).length}</p></div><p className="col-span-full text-sm text-slate-500">For revenue totals, see Orders, grouped by local currency; amounts in different currencies must not be added together.</p></div>}{tab==='upload'&&<AdminProductForm key={editing?.id||'new'} product={editing}/>}{(tab==='products'||bundles)&&<div className="space-y-4">
+const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.id===edit);return <div className="min-h-screen bg-slate-50"><header className="bg-navy text-white"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 p-6"><div><Link className="text-2xl font-black" href="/admin">⚙️ Axarmala Admin</Link><p className="text-sm text-blue-200">Manage your learning store</p></div><div className="flex items-center gap-3"><Link href="/" className="text-sm font-bold">View store →</Link><Logout/></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[220px_1fr]"><nav className="card flex flex-wrap gap-2 p-4 lg:block lg:space-y-2 lg:self-start">{[['overview','📊 Overview'],['upload','📤 Upload Product'],['products','📚 Product List'],['bundles','📦 Bundled Books'],['pricing','💰 Country pricing'],['countries','🌏 Countries'],['orders','🛒 Orders']].map(([t,label])=><Link key={t} href={'/admin?tab='+t} className={'block rounded-xl px-4 py-3 text-sm font-bold '+(tab===t?'bg-orange text-white':'hover:bg-slate-100')}>{label}</Link>)}</nav><main className="min-w-0"><h1 className="mb-6 text-3xl font-black text-navy">{tab==='overview'?'Dashboard':tab==='upload'?(editing?'Edit Product':'Upload Product'):bundles?'Bundled Books':tab==='products'?'Product List':tab==='pricing'?'Local pricing':tab==='countries'?'Allowed countries':'Orders'}</h1>{tab==='overview'&&<div className="grid gap-4 md:grid-cols-3"><div className="card p-7"><p>Products</p><p className="mt-2 text-4xl font-black text-navy">{products.length}</p></div><div className="card p-7"><p>Paid orders</p><p className="mt-2 text-4xl font-black text-navy">{paid.length}</p></div><div className="card p-7"><p>Enabled countries</p><p className="mt-2 text-4xl font-black text-navy">{countries.filter(c=>c.enabled).length}</p></div><p className="col-span-full text-sm text-slate-500">For revenue totals, see Orders, grouped by local currency; amounts in different currencies must not be added together.</p></div>}{tab==='upload'&&<AdminProductForm key={editing?.id||'new'} product={editing}/>}{(tab==='products'||bundles)&&<div className="space-y-4">
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}
-  {notice && !notice.includes("existing,") && !notice.startsWith("Copied through") && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
+  {notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
   <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-4">Product</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{products.filter(p=>!bundles||p.kind==='BUNDLE').map(p=><tr className="border-t" key={p.id}><td className="p-4 font-bold">{p.name}{bundles&&<small className="block font-normal">{p.pages} pages · {p.prices.length} country prices</small>}</td><td>{p.kind}</td><td>{p.published?'Published':'Draft'}</td><td className="p-3">
     <div className="flex min-w-[12rem] flex-wrap items-center gap-2 font-bold">
       <Link className="rounded-lg bg-slate-100 px-3 py-2" href={'/admin?tab=upload&edit='+p.id}>Edit</Link>
@@ -57,72 +57,3 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
     </tr>)}</tbody>
   </table></div>
 </>}</main></div></div>}
-
-import {requireAdmin} from '@/lib/auth';
-import {uploadStore} from '@/lib/uploads';
-import {createHash,randomUUID} from 'node:crypto';
-import {headers} from 'next/headers';
-const manifest='migration/catalogue-9ce349b7';
-const digest=(v:string|Buffer)=>createHash('sha256').update(v).digest('hex');
-function report(msg:string):never {redirect('/admin?tab=products&notice='+encodeURIComponent(msg))}
-async function inventory(){
- return db.product.findMany({include:{prices:true,languageInfo:true},orderBy:{id:'asc'}})
-}
-async function transfer(form:FormData){
- 'use server';
- await requireAdmin();
- if(!['axarmala.netlify.app','axarmala.com','www.axarmala.com'].includes((await headers()).get('host')||''))throw Error('Production only');
- const store=uploadStore(),step=String(form.get('step'));
- const raw=await store.get(manifest,{type:'text'});
- if(!raw||digest(raw)!=='9f9737cf5e7b48670e5493a367c952f39414dd054ef31a4c1ad1f9b1f405f3e5')report('No matching snapshot');
- const {products,countries}=JSON.parse(raw) as {products:Awaited<ReturnType<typeof inventory>>,countries:{currency:string;code:string}[]};
- const local=await inventory(), markets=await db.country.findMany();
- const rows=products.flatMap(p=>p.prices);
- const bad=rows.filter(r=>!markets.some(m=>m.code===r.countryCode&&m.currency===countries.find(c=>c.code===m.code)?.currency));
- if(bad.length)report('Check currencies for '+Array.from(new Set(bad.map(r=>r.countryCode))).join(','));
- const collisions=products.filter(p=>local.some(l=>l.id===p.id||l.slug===p.slug));
- if(collisions.length)report('Production contains '+local.length+' products, '+collisions.length+' matching IDs or slugs. No changes.');
- const paths=new Map<string,string>();
- function asset(url:string){
- if(paths.has(url))return paths.get(url)!;
- if(!/^(blob:pdf\/|\/api\/media\/)[0-9a-f-]{36}\.(pdf|png|webp|jpg)$/i.test(url))throw Error('Unexpected asset');
- const h=digest('9f9737cf5e7b48670e5493a367c952f39414dd054ef31a4c1ad1f9b1f405f3e5'+url);
- const dest=url.replace(/[0-9a-f-]{36}\./i,[h.slice(0,8),h.slice(8,12),'4'+h.slice(13,16),'a'+h.slice(17,20),h.slice(20,32)].join('-')+'.');
- paths.set(url,dest);return dest
- }
- for(const p of products){
- if(p.pdfPath)p.pdfPath=asset(p.pdfPath);
- if(p.coverUrl)p.coverUrl=asset(p.coverUrl);
- if(p.previewUrl)p.previewUrl=p.previewUrl.replace(/\/api\/media\/[a-f0-9-]+\.(?:png|jpg|webp)/gi,asset)
- }
- const files=Array.from(paths,([a,b])=>[a,b].map(x=>x.replace('blob:','').replace('/api/media/','covers/')));
- let missing=0;
- if(step==='Check catalogue'||step==='Import catalogue')for(let i=0;i<files.length;i+=10)await Promise.all(files.slice(i,i+10).map(async ([a])=>{if(!await store.getMetadata(a))missing++}));
- if(missing) report(missing+' source files missing');
- const summary=local.length+' existing, '+products.length+' incoming, '+rows.length+' prices, '+files.length+' files';
- if(step==='Check catalogue')report('Ready: '+summary);
- let copied=0;const start=Date.now();for(let i=0;i<files.length;i+=5){
- const group=files.slice(i,i+5);
- const pending=(await Promise.all(group.map(async ([a,b])=>await store.getMetadata(b)?null:[a,b]))).filter((x):x is string[]=>!!x);
- if(!pending.length)continue;
- if(step!=='Copy files')report('Copy files first');
- await Promise.all(pending.map(async ([a,b])=>{
- const data=await store.get(a,{type:'arrayBuffer'});if(!data?.byteLength)throw Error('Empty asset');
- const hash=digest(Buffer.from(data));
- await store.set(b,data,{onlyIfNew:true,metadata:{hash}});
- const copy=await store.get(b,{type:'arrayBuffer'});
- if(!copy||hash!==digest(Buffer.from(copy)))throw Error('Copy mismatch')
- }));
- copied+=pending.length;if(copied>=15||Date.now()-start>7000)report('Copied through '+(i+group.length)+' of '+files.length)
- }
- if(step!=='Import catalogue')report('All files staged. '+summary);
- await db.$transaction(async tx=>{
- await tx.product.createMany({data:products.map(({prices,languageInfo,...p})=>p)});
- await tx.productPrice.createMany({data:rows});
- if(products.some(p=>p.languageInfo))await tx.productLanguage.createMany({data:products.flatMap(p=>p.languageInfo?[p.languageInfo]:[])});
- const check=await tx.product.findMany({where:{id:{in:products.map(p=>p.id)}},include:{prices:true,languageInfo:true},orderBy:{id:'asc'}});
- const norm=(ps:typeof products)=>JSON.stringify(ps.map(p=>({...p,prices:p.prices.sort((a,b)=>a.id.localeCompare(b.id))})));
- if(norm(products)!==norm(check))throw Error('Verification failed')
- },{timeout:20000});
- report('Verified import: '+summary)
-}

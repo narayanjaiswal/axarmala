@@ -1,65 +1,132 @@
 'use client';
 import Link from 'next/link';
 import {useEffect,useState,useRef} from 'react';
+import styles from './reader.module.css';
+
 const root='/pdf-preview-4.10.38/';
+type Sheet={canvas:HTMLCanvasElement;total:number;page:number};
+type Spread={left:Sheet;right?:Sheet};
+async function renderPage(id:string,page:number,signal:AbortSignal):Promise<Sheet>{
+  const response=await fetch('/api/read/'+encodeURIComponent(id)+'?page='+page,{signal,cache:'no-store'});
+  if(!response.ok)throw Error();
+  const total=Number(response.headers.get('X-Page-Count'));
+  if(!Number.isInteger(total)||total<page)throw Error();
+  const bytes=await response.arrayBuffer();
+  const pdf=await import(/* webpackIgnore: true */ root+'pdf.min.mjs');
+  signal.throwIfAborted();
+  pdf.GlobalWorkerOptions.workerSrc=root+'pdf.worker.min.mjs';
+  const task=pdf.getDocument({data:bytes,isEvalSupported:false,cMapUrl:root+'cmaps/',cMapPacked:true,standardFontDataUrl:root+'standard_fonts/'});
+  const destroy=()=>{void task.destroy()};
+  signal.addEventListener('abort',destroy,{once:true});
+  try{
+    const doc=await task.promise;
+    const sheet=await doc.getPage(1);
+    const view=sheet.getViewport({scale:1});
+    const viewport=sheet.getViewport({scale:Math.min(1500/view.width,2050/view.height)});
+    const canvas=document.createElement('canvas');
+    canvas.width=viewport.width;canvas.height=viewport.height;
+    canvas.setAttribute('aria-label','Page '+page);
+    await sheet.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+    return {canvas,total,page};
+  }finally{
+    signal.removeEventListener('abort',destroy);
+    if(!signal.aborted)destroy();
+  }
+}
+
+function Paper({sheet,right=false}:{sheet?:Sheet;right?:boolean}){
+  return <div className={styles.paper+' '+(right?styles.right:'')} ref={el=>{
+    if(el)el.replaceChildren(...(sheet?[sheet.canvas]:[]));
+  }}/>;
+}
+
 export default function Reader({id,title}:{id:string;title:string}){
-  const canvas=useRef<HTMLCanvasElement>(null);
-  const [page,setPage]=useState(1),[count,setCount]=useState(0);
-  const [zoom,setZoom]=useState(false),[attempt,retry]=useState(0);
-  const [state,setState]=useState('loading');
+  return <Book key={id} id={id} title={title}/>;
+}
+
+function Book({id,title}:{id:string;title:string}){
+  const [current,setCurrent]=useState<Spread>();
+  const [turn,setTurn]=useState<Spread>();
+  const [target,go]=useState(1);
+  const [zoom,setZoom]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [attempt,retry]=useState(0);
+  const leaf=useRef<HTMLDivElement>(null);
+
+  const first=current?.left.page??1,total=current?.left.total??0;
+  const busy=!failed&&(!current||target!==first||!!turn);
+  const forward=target>first;
+  const prev=busy||first===1,next=busy||first+1>=total;
+  function jump(n:number){
+    if(busy)return;
+    setFailed(false);
+    go(n-((n-1)%2));
+    if(failed)retry(v=>v+1);
+  }
   useEffect(()=>{
-    const stop=new AbortController();
-    let dispose=()=>{};
-    setState('loading');
-    async function paint(){
-      const response=await fetch('/api/read/'+encodeURIComponent(id)+'?page='+page,{signal:stop.signal,cache:'no-store'});
-      if(!response.ok)throw Error();
-      const total=Number(response.headers.get('X-Page-Count'));
-      const bytes=await response.arrayBuffer();
-      const pdf=await import(/* webpackIgnore: true */ root+'pdf.min.mjs');
-      if(stop.signal.aborted)return;
-      pdf.GlobalWorkerOptions.workerSrc=root+'pdf.worker.min.mjs';
-      const task=pdf.getDocument({data:bytes,isEvalSupported:false,cMapUrl:root+'cmaps/',cMapPacked:true,standardFontDataUrl:root+'standard_fonts/'});
-      dispose=()=>{void task.destroy()};
-      const doc=await task.promise;
-      const sheet=await doc.getPage(1);
-      const view=sheet.getViewport({scale:1});
-      const viewport=sheet.getViewport({scale:Math.min(1800/view.width,2500/view.height)});
-      const tmp=document.createElement('canvas');
-      tmp.width=viewport.width;tmp.height=viewport.height;
-      await sheet.render({canvasContext:tmp.getContext('2d'),viewport}).promise;
-      if(stop.signal.aborted||!canvas.current)return;
-      const c=canvas.current;c.width=tmp.width;c.height=tmp.height;
-      c.getContext('2d')!.drawImage(tmp,0,0);
-      c.parentElement?.scrollTo(0,0);
-      setCount(total);setState('ready');
+    if(current?.left.page===target)return;
+    const controller=new AbortController();
+    const read=(n:number)=>renderPage(id,n,controller.signal);
+    async function open(){
+      const left=await read(target);
+      const right=target<left.total?await read(target+1):undefined;
+      if(controller.signal.aborted)return;
+      if(right&&left.total!==right.total)throw Error();
+      const spread={left,right};
+
+      if(!current||window.matchMedia('(prefers-reduced-motion: reduce)').matches)setCurrent(spread);
+      else setTurn(spread);
     }
-    paint().catch(()=>{if(!stop.signal.aborted)setState('error')});
-    return ()=>{stop.abort();dispose()};
-  },[id,page,attempt]);
+    open().catch(()=>{if(!controller.signal.aborted)setFailed(true)});
+    return ()=>controller.abort();
+  },[id,target,current,attempt]);
+
   useEffect(()=>{
-    function turn(e:KeyboardEvent){
-      if(e.target instanceof HTMLSelectElement || state!=='ready')return;
-      if(e.key==='ArrowLeft')setPage(p=>Math.max(1,p-1));
-      if(e.key==='ArrowRight')setPage(p=>Math.min(count,p+1));
+    if(!turn||!leaf.current)return;
+    const animation=leaf.current.animate([
+      {transform:'rotateY(0deg)'},
+      {transform:'rotateY('+(forward?-180:180)+'deg)'}
+    ],{duration:680,easing:'cubic-bezier(.35,.06,.18,1)',fill:'forwards'});
+    animation.onfinish=()=>{setCurrent(turn);setTurn(undefined)};
+    return ()=>animation.cancel();
+  },[turn,forward]);
+
+  useEffect(()=>{
+    function key(e:KeyboardEvent){
+      if(e.target instanceof HTMLSelectElement||e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.key==='ArrowLeft'&&!prev)jump(first-2);
+      if(e.key==='ArrowRight'&&!next)jump(first+2);
     }
-    window.addEventListener('keydown',turn);return ()=>window.removeEventListener('keydown',turn);
-  },[count,state]);
-  return <main className="flex h-dvh flex-col bg-sky-50 text-navy">
-    <header className="flex items-center justify-between gap-3 bg-white px-4 py-3">
-      <Link href="/account" className="shrink-0 font-bold">← Library</Link>
+    window.addEventListener('keydown',key);
+    return ()=>window.removeEventListener('keydown',key);
+  });
+  const range=(n:number)=>n<total?n+'–'+(n+1):String(n);
+  return <main className={styles.reader}>
+    <header className={styles.bar}>
+      <Link href="/account">← Library</Link>
       <h1 className="truncate font-bold">{title}</h1>
-      <button className="shrink-0 rounded-full bg-amber-100 px-3 py-2 font-bold" onClick={()=>setZoom(!zoom)}>{zoom?'Fit page':'Zoom in'}</button>
+      <button disabled={busy} onClick={()=>setZoom(!zoom)}>{zoom?'Fit book':'Zoom in'}</button>
     </header>
-    <div aria-live="polite" className="min-h-0 flex-1 overflow-auto p-3 text-center">
-      {state==='loading'&&<p className="py-12">Opening page {page}…</p>}
-      {state==='error'&&<p className="py-12">Could not open this page. <button className="underline" onClick={()=>retry(attempt+1)}>Try again</button></p>}
-      <canvas aria-label={'Page '+page+' of '+title} ref={canvas} className={'mx-auto bg-white shadow-lg '+(state==='ready'?'block ':'hidden ')+(zoom?'w-[165%] max-w-none':'h-full w-full object-contain')}/>
+    <div className={styles.area+(zoom?' '+styles.scrolling:'')}>
+      {current&&<div className={styles.book+' '+(zoom?styles.zoom:'')}>
+        <Paper sheet={turn&&!forward?turn.left:current.left}/>
+        <Paper right sheet={turn&&forward?turn.right:current.right}/>
+        {turn&&<div ref={leaf} aria-hidden="true" className={styles.leaf+' '+(forward?styles.forward:styles.backward)}>
+          <div className={styles.face}><Paper right={forward} sheet={forward?current.right:current.left}/></div>
+          <div className={styles.back}><Paper right={!forward} sheet={forward?turn.left:turn.right}/></div>
+        </div>}
+      </div>}
     </div>
-    <nav aria-label="Book pages" className="flex flex-wrap items-center justify-center gap-3 bg-white p-3 font-bold">
-      <button className="btn-secondary disabled:opacity-40" disabled={page===1||state==='loading'} onClick={()=>setPage(page-1)}>← Prev</button>
-      {count>0&&<label><select aria-label="Go to page" value={page} onChange={e=>setPage(Number(e.target.value))}>{Array.from({length:count},(_,i)=><option key={i}>{i+1}</option>)}</select> / {count}</label>}
-      <button className="btn disabled:opacity-40" disabled={page>=count||state==='loading'} onClick={()=>setPage(page+1)}>Next →</button>
+    <div role="status" className={styles.status}>
+      {failed?<p>Couldn’t open these pages. <button className="underline" onClick={()=>jump(target)}>Try again</button></p>:
+        busy&&!turn?'Opening page '+target+'…':null}
+    </div>
+    <nav className={styles.controls} aria-label="Book pages">
+      <button disabled={prev} onClick={()=>jump(first-2)}>← Prev</button>
+      {total>0&&<label><select aria-label="Go to pages" disabled={busy} value={first} onChange={e=>jump(Number(e.target.value))}>
+        {Array.from({length:Math.ceil(total/2)},(_,i)=><option key={i} value={2*i+1}>{range(2*i+1)}</option>)}
+      </select> <span aria-live="polite">of {total}</span></label>}
+      <button disabled={next} onClick={()=>jump(first+2)}>Next →</button>
     </nav>
-  </main>
+  </main>;
 }

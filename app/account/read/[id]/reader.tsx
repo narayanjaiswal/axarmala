@@ -52,7 +52,7 @@ function Book({id,title}:{id:string;title:string}){
   const [failed,setFailed]=useState(false);
   const [attempt,retry]=useState(0);
   const leaf=useRef<HTMLDivElement>(null);
-  const area=useRef<HTMLDivElement>(null);
+
   const first=current?.left.page??1,total=current?.left.total??0;
   const busy=!failed&&(!current||target!==first||!!turn);
   const forward=target>first;
@@ -73,7 +73,7 @@ function Book({id,title}:{id:string;title:string}){
       if(controller.signal.aborted)return;
       if(right&&left.total!==right.total)throw Error();
       const spread={left,right};
-      area.current?.scrollTo(0,0);
+
       if(!current||window.matchMedia('(prefers-reduced-motion: reduce)').matches)setCurrent(spread);
       else setTurn(spread);
     }
@@ -107,7 +107,7 @@ function Book({id,title}:{id:string;title:string}){
       <h1 className="truncate font-bold">{title}</h1>
       <button disabled={busy} onClick={()=>setZoom(!zoom)}>{zoom?'Fit book':'Zoom in'}</button>
     </header>
-    <div ref={area} className={styles.area}>
+    <div className={styles.area+(zoom?' '+styles.scrolling:'')}>
       {current&&<div className={styles.book+' '+(zoom?styles.zoom:'')}>
         <Paper sheet={turn&&!forward?turn.left:current.left}/>
         <Paper right sheet={turn&&forward?turn.right:current.right}/>
@@ -117,7 +117,7 @@ function Book({id,title}:{id:string;title:string}){
         </div>}
       </div>}
     </div>
-    <div role="status" className="text-center text-sm font-bold">
+    <div role="status" className={styles.status}>
       {failed?<p>Couldn’t open these pages. <button className="underline" onClick={()=>jump(target)}>Try again</button></p>:
         busy&&!turn?'Opening page '+target+'…':null}
     </div>

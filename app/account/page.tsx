@@ -43,7 +43,7 @@ export default async function Account(){
           <h1 className="my-3 text-4xl font-black leading-tight sm:text-5xl">My learning library</h1>
           <p className="mb-5 text-lg">{books.length?'Pick a book to read or an activity to print.':'Find a story or activity to share today.'}</p>
           <div className="flex flex-wrap gap-2 text-sm font-extrabold">
-            <Link className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-3 text-white" href={shop+'BOOKS'}><BookOpen size={18} aria-hidden/>All Books</Link>
+            <Link className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-3 text-white" href={shop+'BOOKS'}><BookOpen size={18} aria-hidden/>Activity Books</Link>
             <Link className="inline-flex items-center gap-2 rounded-full bg-lemon px-4 py-3" href={shop+'FREE'}><Pencil size={18} aria-hidden/>Free Worksheets</Link>
           </div>
         </div>

@@ -19,7 +19,7 @@ export function HeaderSearch({country,subjects,languages,query='',kind='',subjec
     {query && <input type="hidden" name="q" value={query} />}
     <select aria-label="Format" name="kind" className={input} defaultValue={kind==='EBOOK'?'BOOKS':kind}>
       <option value="">All Format</option>
-      <option value="BOOKS">All Books</option>
+      <option value="BOOKS">Activity Books</option>
       <option value="BUNDLE">Bundled Books</option>
       <option value="FREE">Free Worksheets</option>
     </select>

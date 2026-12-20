@@ -68,7 +68,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     {!p.published && <p className="mb-5 rounded-xl bg-amber-100 p-4 font-bold">Admin preview · Draft · Checkout disabled</p>}
     <nav aria-label="Breadcrumb" className="mb-7 flex flex-wrap gap-3 text-sm font-bold">
       <Link href={'/'+country}>Home</Link> ›
-      <Link href={'/'+country+'/shop'+(sheet?'?kind=FREE':p.kind==='EBOOK'?'?kind=BOOKS':'')}>{sheet?'Free Worksheets':p.kind==='EBOOK'?'All Books':'Shop'}</Link> ›
+      <Link href={'/'+country+'/shop'+(sheet?'?kind=FREE':p.kind==='EBOOK'?'?kind=BOOKS':'')}>{sheet?'Free Worksheets':p.kind==='EBOOK'?'Activity Books':'Shop'}</Link> ›
       <span aria-current="page" className="break-words text-slate-600">{p.name}</span>
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">

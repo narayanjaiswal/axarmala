@@ -12,7 +12,7 @@ export async function Header({ country }: { country: string }) {
   const currency = (store?.currency ?? 'usd').toUpperCase();
   const items: NavItem[] = [
     { label: 'Home', href: '/' + country },
-    { label: 'All Books', href: '/' + country + '/shop?kind=BOOKS' },
+    { label: 'Activity Books', href: '/' + country + '/shop?kind=BOOKS' },
     { label: 'Bundled Books', href: '/' + country + '/shop?kind=BUNDLE' },
     { label: 'Free Worksheets', href: '/' + country + '/shop?kind=FREE' },
     { label: 'DoodleSprout', href: 'https://doodlesprout-worksheet-studio.chalkylapis128.chatgpt.site' },

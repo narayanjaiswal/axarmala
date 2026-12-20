@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 import { searchWhere } from '@/lib/search';
 import { pickPrice, pricesFor } from '@/lib/pricing';
 import {ProductCard} from '@/components/product-card';import {searchProducts} from '@/lib/search';
-const KIND_LABEL:Record<string,string>={EBOOK:'E-books',WORKSHEET:'Worksheets',WORKBOOK:'Workbooks',BUNDLE:'Bundled Books',BOOKS:'All Books',FREE:'Free Worksheets'};
+const KIND_LABEL:Record<string,string>={EBOOK:'E-books',WORKSHEET:'Worksheets',WORKBOOK:'Workbooks',BUNDLE:'Bundled Books',BOOKS:'Activity Books',FREE:'Free Worksheets'};
 export default async function Shop({params,searchParams}:{params:Promise<{country:string}>,searchParams:Promise<{kind?:string;q?:string;subject?:string;language?:string}>}){const {country}=await params;const {kind,q,subject='',language=''}=await searchParams;
 const query=typeof q==='string'?q.trim().slice(0,100):'';
 const filters=await storeFilters(country);

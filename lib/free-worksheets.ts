@@ -1,4 +1,9 @@
 const sheets = [
+  {"slug":"french-greetings-worksheet","name":"French Greetings Worksheet","subject":"French","ageMin":5,"ageMax":8,"description":"Practise greetings in French with six bilingual cards and a matching game. A friend gives you a gift. What do you say? Say hello to a friend. Ask how they are, then swap roles."},
+  {"slug":"french-colours-worksheet","name":"French Colours Worksheet","subject":"French","ageMin":5,"ageMax":8,"description":"Practise colours in French with six bilingual cards and a matching game. Draw three balloons. Colour them bleu, rose and jaune. Point to something green. Say its colour in French."},
+  {"slug":"french-numbers-worksheet","name":"French Numbers 1 to 6 Worksheet","subject":"French","ageMin":5,"ageMax":8,"description":"Practise numbers in French with six bilingual cards and a matching game. Draw trois stars and cinq dots. Count them aloud. Hold up four fingers. Ask a grown-up to count in French."},
+  {"slug":"french-animals-worksheet","name":"French Animals Worksheet","subject":"French","ageMin":5,"ageMax":8,"description":"Practise animals in French with six bilingual cards and a matching game. Draw an animal from the cards. Write its French name. Make an animal sound. Can someone guess the French word?"},
+  {"slug":"french-fruit-worksheet","name":"French Fruit Worksheet","subject":"French","ageMin":5,"ageMax":8,"description":"Practise fruit in French with six bilingual cards and a matching game. Draw two fruits for a picnic. Label each one in French. Take turns naming a fruit. Start with une pomme."},
   {slug:'hindi-alphabet-chart',name:'Hindi Alphabet Chart',subject:'Hindi',ageMin:3,ageMax:6,
     description:'Explore हिन्दी वर्णमाला with vowels, consonants and common joined letters grouped in colourful rows. Point to a letter, say it aloud and find it again in a word.'},
   {slug:'hindi-counting-chart-1-to-100',name:'Hindi Counting Chart 1 to 100',subject:'Hindi numbers',ageMin:5,ageMax:8,
@@ -24,7 +29,7 @@ export function freeWorksheets(country:string,query='') {
     const text=[s.name,s.subject,s.description,'free worksheets printable pdf'].join(' ').toLowerCase();
     return terms.every(t=>text.includes(t));
   }).map(s=>({
-    ...s,language:s.slug.startsWith('hindi-')?'Hindi':'English',id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
+    ...s,language:s.subject==='French'?'French':s.slug.startsWith('hindi-')?'Hindi':'English',id:'free-'+s.slug,kind:'WORKSHEET' as const,published:true,pages:1,
     coverUrl:'/worksheet-previews/'+s.slug+'-preview.webp',
     previewUrl:null,pdfPath:null,
     prices:[{countryCode:country,amount:0,compareAt:null,country:{currency:'USD'}}]

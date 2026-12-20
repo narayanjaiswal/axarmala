@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 const middle = {x:50,y:50};
 const clamp = (n:number) => Math.max(0,Math.min(100,n));
 
-export function BookGallery({name,cover,images,worksheet=false}:{worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
+export function BookGallery({name,cover,images,worksheet=false,discount=0}:{discount?:number;worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
   const pages = [
     ...(cover ? [{src:cover,label:worksheet?'Worksheet preview':'Cover'}] : []),
     ...images.map((src,i)=>({src,label:'Page preview '+(i+1)}))
@@ -51,6 +51,11 @@ export function BookGallery({name,cover,images,worksheet=false}:{worksheet?:bool
       <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
         onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
         width={worksheet?962:undefined} height={worksheet?1300:undefined} className="block h-auto w-full"/>
+      {discount > 0 && (
+        <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-rose-700 px-3 py-1.5 text-sm font-extrabold text-white shadow-md ring-2 ring-white sm:right-4 sm:top-4 sm:px-4 sm:text-base">
+          {discount}% OFF
+        </span>
+      )}
       {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
         <img src={current.src} alt="" className="h-full w-full bg-white object-contain"

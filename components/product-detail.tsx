@@ -55,6 +55,9 @@ export default async function ProductDetail({params,searchParams,section}:Props 
   }
   const gallery=readGallery(p.previewUrl);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
+  const discount = price && price.amount > 0 && price.compareAt != null && price.compareAt > price.amount
+    ? Math.min(99, Math.round(100 * (price.compareAt - price.amount) / price.compareAt))
+    : 0;
   const available = !!p.pdfPath && !!price && price.amount > 0;
   const currency = price?.country.currency.toUpperCase();
   const schema = {
@@ -73,7 +76,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
       <div className={'mx-auto w-full min-w-0 max-w-xl rounded-2xl bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-100 pb-6 text-center lg:max-w-none'+(sheet?' self-start px-3 pt-3 ring-1 ring-sky-100 sm:px-4 sm:pt-4':'')}>
-        <BookGallery worksheet={!!sheet} key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
+        <BookGallery discount={discount} worksheet={!!sheet} key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
         {gallery.sample && <a className="btn-secondary mt-7" href={gallery.sample} target="_blank" rel="noreferrer">Preview sample pages</a>}
       </div>
       <div className="min-w-0">

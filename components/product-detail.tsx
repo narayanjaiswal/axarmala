@@ -75,13 +75,13 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
       <div className={'mx-auto w-full min-w-0 max-w-xl rounded-2xl bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-100 pb-6 text-center lg:max-w-none'+(sheet?' self-start px-3 pt-3 ring-1 ring-sky-100 sm:px-4 sm:pt-4':'')}>
-        <BookGallery discount={discount} worksheet={!!sheet} key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
+        <BookGallery worksheet={!!sheet} key={p.id} name={p.name} cover={p.coverUrl} images={gallery.images}/>
         {gallery.sample && <a className="btn-secondary mt-7" href={gallery.sample} target="_blank" rel="noreferrer">Preview sample pages</a>}
       </div>
       <div className="min-w-0">
         <p className="font-extrabold text-teal-800">{p.subject} · {format}</p>
         <h1 className="my-4 break-words text-4xl font-extrabold leading-tight md:text-5xl">{p.name}</h1>
-        <div className="mb-5">{rate&&price&&<span className="text-sm font-semibold">E-Book</span>}<ProductPrice price={price} country={country}/></div>
+        <div className="mb-5">{rate&&price&&<span className="text-sm font-semibold">E-Book</span>}<ProductPrice discount={discount} price={price} country={country}/></div>
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="pill bg-sky-100">{ages}</span>
           <span className="pill bg-amber-100">{p.pages===1?'1 page':p.pages+' pages'}</span>

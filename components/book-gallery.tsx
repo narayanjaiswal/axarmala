@@ -1,5 +1,4 @@
 'use client';
-import {DiscountBadge} from './discount-badge';
 
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -7,7 +6,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 const middle = {x:50,y:50};
 const clamp = (n:number) => Math.max(0,Math.min(100,n));
 
-export function BookGallery({name,cover,images,worksheet=false,discount=0}:{discount?:number;worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
+export function BookGallery({name,cover,images,worksheet=false}:{worksheet?:boolean;name:string;cover:string|null;images:string[]}) {
   const pages = [
     ...(cover ? [{src:cover,label:worksheet?'Worksheet preview':'Cover'}] : []),
     ...images.map((src,i)=>({src,label:'Page preview '+(i+1)}))
@@ -83,7 +82,6 @@ export function BookGallery({name,cover,images,worksheet=false,discount=0}:{disc
       <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
         onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
         width={worksheet?962:undefined} height={worksheet?1300:undefined} className="block h-auto w-full"/>
-      <DiscountBadge discount={discount}/>
       {side && area && <>
         <div aria-hidden className="pointer-events-none absolute rounded-md border-2 border-teal-700 bg-teal-300/20 ring-1 ring-white"
           style={{width:area.width,height:area.height,left:area.x,top:area.y}}/>

@@ -1,3 +1,4 @@
+import {discountPercent} from './discount-badge';
 import {digitalRate} from '@/lib/digital';
 import {addBook} from '@/lib/add-book';
 import {reader} from '@/lib/worksheet-access';
@@ -55,9 +56,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
   }
   const gallery=readGallery(p.previewUrl);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
-  const discount = price && price.amount > 0 && price.compareAt != null && price.compareAt > price.amount
-    ? Math.min(99, Math.round(100 * (price.compareAt - price.amount) / price.compareAt))
-    : 0;
+  const discount = discountPercent(price);
   const available = !!p.pdfPath && !!price && price.amount > 0;
   const currency = price?.country.currency.toUpperCase();
   const schema = {

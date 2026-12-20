@@ -1,4 +1,5 @@
 'use client';
+import {DiscountBadge} from './discount-badge';
 
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -82,21 +83,7 @@ export function BookGallery({name,cover,images,worksheet=false,discount=0}:{disc
       <img src={current.src} alt={name+' — '+current.label} draggable={false} fetchPriority="high"
         onLoad={()=>{if(index>0) frame.current?.scrollIntoView({block:"nearest",inline:"nearest"});}}
         width={worksheet?962:undefined} height={worksheet?1300:undefined} className="block h-auto w-full"/>
-      {discount > 0 && (
-        <span className="pointer-events-none absolute right-2 top-2 grid aspect-square w-[clamp(3.75rem,18cqw,5rem)] rotate-6 place-items-center text-[#19346b] drop-shadow-[0_3px_4px_rgba(25,52,107,0.28)] sm:right-3 sm:top-3"
-          style={{fontFamily:'var(--font-heading), system-ui, sans-serif'}}>
-          <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-            <path d="M50 6 Q63 -2 72 12 Q88 12 88 28 Q102 37 94 50 Q102 63 88 72 Q88 88 72 88 Q63 102 50 94 Q37 102 28 88 Q12 88 12 72 Q-2 63 6 50 Q-2 37 12 28 Q12 12 28 12 Q37 -2 50 6Z"
-              fill="#ffda57" stroke="white" strokeWidth="4" />
-            <circle cx="50" cy="50" r="37" fill="none" stroke="#c35b16" strokeWidth="1.7" strokeDasharray="3 4" strokeLinecap="round"/>
-            <path fill="#a63426" d="M50 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
-          </svg>
-          <span className="relative flex flex-col items-center pt-1 font-black leading-none">
-            <span className="text-[clamp(1rem,4.8cqw,1.375rem)] tracking-tight">{discount}%</span>
-            <span className="mt-0.5 text-[clamp(0.625rem,2.6cqw,0.75rem)] tracking-widest text-[#982e24]">OFF</span>
-          </span>
-        </span>
-      )}
+      <DiscountBadge discount={discount}/>
       {side && area && <>
         <div aria-hidden className="pointer-events-none absolute rounded-md border-2 border-teal-700 bg-teal-300/20 ring-1 ring-white"
           style={{width:area.width,height:area.height,left:area.x,top:area.y}}/>

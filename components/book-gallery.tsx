@@ -16,6 +16,22 @@ export function BookGallery({name,cover,images,worksheet=false,discount=0}:{disc
   const [index,setIndex]=useState(0);
   const [point,setPoint]=useState(middle);
   const [hover,setHover]=useState(false);
+  const [panel,setPanel]=useState<{left:number;top:number;width:number;height:number;imageWidth:number;imageHeight:number}|null>(null);
+  useEffect(()=>{
+    if(!hover) return;
+    const hide=()=>setHover(false);
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape') hide();};
+    window.addEventListener('scroll',hide,true);
+    window.addEventListener('resize',hide);
+    window.addEventListener('blur',hide);
+    window.addEventListener('keydown',escape);
+    return ()=>{
+      window.removeEventListener('scroll',hide,true);
+      window.removeEventListener('resize',hide);
+      window.removeEventListener('blur',hide);
+      window.removeEventListener('keydown',escape);
+    };
+  },[hover]);
   const [zoom,setZoom]=useState(false);
   const [preview,setPreview]=useState<number|null>(null);
   const enlarged=preview===null ? undefined : pages[preview];
@@ -39,8 +55,23 @@ export function BookGallery({name,cover,images,worksheet=false,discount=0}:{disc
     if(e.pointerType==='mouse') setHover(true);
     else if(!zoom) return;
     const box=e.currentTarget.getBoundingClientRect();
+    const left=box.right+16;
+    const width=Math.min(box.width,document.documentElement.clientWidth-left-16);
+    const height=Math.min(box.height,window.innerHeight-32,width*1.15);
+    setPanel(e.pointerType==='mouse' && window.innerWidth>=1024 && width>=260 && height>=180
+      ? {left,top:Math.max(16,Math.min(box.top,window.innerHeight-height-16)),width,height,imageWidth:box.width,imageHeight:box.height}
+      : null);
     setPoint({x:clamp((e.clientX-box.left)*100/box.width),y:clamp((e.clientY-box.top)*100/box.height)});
   }
+  const side=hover ? panel : null;
+  const scale=2.5;
+  // Clamp the sampled rectangle so the zoom view never shows blank edges.
+  const area=side && (() => {
+    const width=side.width/scale, height=side.height/scale;
+    const x=Math.max(0,Math.min(side.imageWidth-width,point.x*side.imageWidth/100-width/2));
+    const y=Math.max(0,Math.min(side.imageHeight-height,point.y*side.imageHeight/100-height/2));
+    return {width,height,x,y};
+  })();
   const origin=point.x+'% '+point.y+'%';
   return <>
     <div ref={frame} className="relative w-full select-none overflow-hidden rounded-xl bg-white shadow-xl"
@@ -56,7 +87,18 @@ export function BookGallery({name,cover,images,worksheet=false,discount=0}:{disc
           {discount}% OFF
         </span>
       )}
-      {(hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
+      {side && area && <>
+        <div aria-hidden className="pointer-events-none absolute rounded-md border-2 border-teal-700 bg-teal-300/20 ring-1 ring-white"
+          style={{width:area.width,height:area.height,left:area.x,top:area.y}}/>
+        {createPortal(
+          <div aria-hidden className="pointer-events-none fixed z-50 overflow-hidden rounded-xl bg-white shadow-2xl ring-2 ring-teal-600"
+            style={{left:side.left,top:side.top,width:side.width,height:side.height}}>
+            <img src={current.src} alt="" className="block max-w-none"
+              style={{width:side.imageWidth*scale,height:side.imageHeight*scale,
+                transform:'translate3d('+(-area.x*scale)+'px,'+(-area.y*scale)+'px,0)'}}/>
+          </div>, document.body)}
+      </>}
+      {!side && (hover || zoom) && <div aria-hidden className="pointer-events-none absolute inset-0"
         style={{clipPath:'circle(min(22cqw, 94px) at '+origin+')'}}>
         <img src={current.src} alt="" className="h-full w-full bg-white object-contain"
           style={{transform:'scale(2.5)',transformOrigin:origin}}/>

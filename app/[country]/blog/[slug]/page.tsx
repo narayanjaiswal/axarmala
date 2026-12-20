@@ -32,6 +32,6 @@ export default async function Article({params}:Props){
       </li>)}</ol>
       <aside className="card p-6"><h2 className="mb-2 text-xl font-bold text-teal-800">Try another round</h2>{post.extra}</aside>
     </article>
-    <div className="mt-8 flex flex-wrap gap-4"><Link href={base+'/blog'} className="btn-secondary">More activities</Link><Link href={base+'/shop?kind=BOOKS'} className="btn-secondary">Browse all books</Link></div>
+    <div className="mt-8 flex flex-wrap gap-4"><Link href={base+'/blog'} className="btn-secondary">More activities</Link><Link href={base+'/shop?kind=BOOKS'} className="btn-secondary">Browse Activity Books</Link></div>
   </main>;
 }

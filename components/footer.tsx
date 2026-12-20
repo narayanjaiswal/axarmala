@@ -5,7 +5,7 @@ import { Logo } from './logo';
 export function Footer({country}:{country:string}) {
   const home = '/'+country;
   const groups = [
-    {title:'Explore', links:[['Home',home],['All Books',home+'/shop?kind=BOOKS'],['Bundled Books',home+'/shop?kind=BUNDLE'],['Free Worksheets',home+'/shop?kind=FREE']]},
+    {title:'Explore', links:[['Home',home],['Activity Books',home+'/shop?kind=BOOKS'],['Bundled Books',home+'/shop?kind=BUNDLE'],['Free Worksheets',home+'/shop?kind=FREE']]},
     {title:'For parents', links:[['Blog',home+'/blog'],['My downloads','/account'],['Cart',home+'/cart']]}
   ];
   return <footer className="mt-8 bg-navy text-white">

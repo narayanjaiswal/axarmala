@@ -1,3 +1,4 @@
+import french from '@/lib/french-worksheet-data.json';
 import {randomUUID} from 'node:crypto';
 import {reader,recordDownload} from '@/lib/worksheet-access';
 import {resolveStoreCountry} from '@/lib/store-country';
@@ -14,7 +15,7 @@ export async function POST(req:Request){
   const sheet=freeWorksheets(countryCode).find(s=>s.slug===slug);
   if(!sheet || (format!=='pdf' && format!=='png')) return new Response(null,{status:404});
   const filename=sheet.slug+'.'+format;
-  const encoded=(originals as Record<string,string>)[filename];
+  const encoded=((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
   if(!encoded) return new Response(null,{status:404});
   await recordDownload({id:randomUUID(),email:user.email,countryCode,name:sheet.name,format:format.toUpperCase(),time:Date.now()});
   return new Response(new Uint8Array(Buffer.from(encoded,'base64')),{headers:{

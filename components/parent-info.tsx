@@ -40,7 +40,7 @@ export function ParentInfo({country}:{country:string}) {
       <h2 id="about-axarmala" className="text-3xl font-black">About Us</h2>
       <p className="mt-4 leading-7">At Axarmala, we make colourful e-books, workbooks and printable worksheets for families who want to learn together at home.</p>
       <p className="mb-6 mt-3 leading-7">A page about shapes might send you hunting for circles in the kitchen. A clock activity might start a conversation about bedtime. We design activities that children can take from the page into their everyday lives.</p>
-      <Link className="mt-auto font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/shop?kind=BOOKS`}>Explore all books →</Link>
+      <Link className="mt-auto font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/shop?kind=BOOKS`}>Explore Activity Books →</Link>
     </section>
   </div>;
 }

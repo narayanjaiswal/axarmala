@@ -1,6 +1,7 @@
 'use client';import {useState} from 'react';import {saveProduct} from '@/app/admin/actions';
 import {readGallery,isGalleryImage} from '@/lib/product-gallery';
 import {ageRanges} from '@/lib/age-ranges';
+import {detectPdfLanguage,productLanguages} from '@/lib/pdf-language';
 import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
 type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
@@ -28,6 +29,9 @@ const [pages,setPages]=useState(product?.pages?.toString() ?? '');
 const [source,setSource]=useState<Source|null>(null);
 const [kind,setKind]=useState(product?.kind||'EBOOK');
 const [subject,setSubject]=useState(product?.subject||'General Learning');
+const [manualLanguage,setManualLanguage]=useState<string|undefined>();
+const [detectedLanguage,setDetectedLanguage]=useState<string|undefined>();
+const language=manualLanguage ?? detectedLanguage ?? (product?.languageInfo?.language || 'English');
 const [ageNote,setAgeNote]=useState('');
 const [ageRange,setAgeRange]=useState(product?product.ageMin+'-'+product.ageMax:'3-6');
 const [name,setName]=useState(product?.name || undefined);
@@ -51,6 +55,7 @@ if(!res.ok)throw new Error(data.error||'Upload failed');
 
     if(part===parts-1){
       if(kind==='pdf' && typeof data.path==='string') {
+        setDetectedLanguage(detectPdfLanguage({...data,filename:file.name}));
         let range=readAge(...(data.samples||[]),data.title,data.topic,file.name);
         if(!range){
           setStatus('Checking the cover for an age range…');
@@ -120,10 +125,15 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
     <label className="min-w-0">Language
       <input required className="admin-input" name="language" list="product-languages" maxLength={50}
-        defaultValue={product?.languageInfo?.language||'English'}/>
+        value={language} onChange={e=>setManualLanguage(e.target.value)}/>
       <datalist id="product-languages">
-        {['English','Hindi','Bengali','Gujarati','Kannada','Malayalam','Marathi','Punjabi','Tamil','Telugu','Multilingual'].map(lang=><option key={lang} value={lang}/>)}
+        {productLanguages.map(lang=><option key={lang} value={lang}/>)}
       </datalist>
+      {source && <small role="status" className="block mt-1 text-xs font-normal text-slate-600">
+        {manualLanguage!==undefined ? 'Manual selection kept.' : detectedLanguage ? 'Detected from upload. Please review.' : 'Language unclear. Please check this field.'}
+        {manualLanguage!==undefined && detectedLanguage && manualLanguage!==detectedLanguage &&
+          <button type="button" className="ml-1 underline" onClick={()=>setManualLanguage(undefined)}>Use {detectedLanguage}</button>}
+      </small>}
     </label>
     <label>Age Range
       <select required className="admin-input" name="ageRange" value={ageRange} disabled={busy||saving} onChange={e=>{setAgeRange(e.target.value);setAgeNote('');}}>

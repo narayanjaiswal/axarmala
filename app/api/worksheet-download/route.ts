@@ -1,3 +1,4 @@
+import vocabulary from '@/lib/hindi-vocabulary-data.json';
 import grammar from '@/lib/hindi-grammar-data.json';
 import hindi from '@/lib/hindi-activity-data.json';
 import french from '@/lib/french-worksheet-data.json';
@@ -17,7 +18,7 @@ export async function POST(req:Request){
   const sheet=freeWorksheets(countryCode).find(s=>s.slug===slug);
   if(!sheet || (format!=='pdf' && format!=='png')) return new Response(null,{status:404});
   const filename=sheet.slug+'.'+format;
-  const encoded=(grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
+  const encoded=(vocabulary as Record<string,string>)[filename] ?? (grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
   if(!encoded) return new Response(null,{status:404});
   await recordDownload({id:randomUUID(),email:user.email,countryCode,name:sheet.name,format:format.toUpperCase(),time:Date.now()});
   return new Response(new Uint8Array(Buffer.from(encoded,'base64')),{headers:{

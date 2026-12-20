@@ -22,7 +22,7 @@ export function ProductPrice({ price, country, discount=0 }: { discount?:number;
           <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-navy">
             Save {money(previous-price.amount,currency,country)}
           </span>
-          {discount > 0 && <span className="w-16 shrink-0 [container-type:inline-size]"><DiscountBadge card discount={discount}/></span>}
+          {discount > 0 && <DiscountBadge discount={discount}/>}
         </span>
       </>}
     </p>

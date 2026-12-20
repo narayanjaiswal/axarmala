@@ -7,7 +7,7 @@ import { pickPrice, pricesFor } from '@/lib/pricing';
 import {ProductCard} from '@/components/product-card';import {searchProducts} from '@/lib/search';
 const KIND_LABEL:Record<string,string>={EBOOK:'E-books',WORKSHEET:'Worksheets',WORKBOOK:'Workbooks',BUNDLE:'Bundled Books',BOOKS:'All Books',FREE:'Free Worksheets'};
 export default async function Shop({params,searchParams}:{params:Promise<{country:string}>,searchParams:Promise<{kind?:string;q?:string;subject?:string;language?:string}>}){const {country}=await params;const {kind,q,subject='',language=''}=await searchParams;
-const query=typeof q==='string'?q.trim():'';
+const query=typeof q==='string'?q.trim().slice(0,100):'';
 const filters=await storeFilters(country);
 const results = kind === 'BOOKS'
   ? await db.product.findMany({
@@ -25,6 +25,6 @@ const products = [...extras,...(kind === 'FREE'
   ? results.filter(p => pickPrice(p.prices, country)?.amount === 0)
   : results).filter(p=>!extras.some(sheet=>sheet.slug===p.slug))]
   .filter(p=>filters.matches(p.id,typeof subject==='string'?subject:'',typeof language==='string'?language:''));
-const kindLabel=kind&&KIND_LABEL[kind];return <main className="section min-h-[70vh]"><p className="font-bold uppercase tracking-widest text-orange">Browse our collection</p><h1 className="mt-2 text-5xl font-black text-navy">{query?<>Results for “{query}”</>:kindLabel || 'Learning materials'}</h1><p className="mt-4 text-slate-600">{kind==='FREE'?'Choose a worksheet to download a free image or printable PDF.':'Discover fun, printable activities for little explorers.'}</p>
-<HeaderSearch country={country} subjects={filters.subjects} languages={filters.languages} kind={kind} subject={subject} language={language}/>
+const kindLabel=kind&&KIND_LABEL[kind];return <main className="section [overflow-wrap:anywhere] min-h-[70vh]"><p className="font-bold uppercase tracking-widest text-orange">Browse our collection</p><h1 className="mt-2 text-5xl font-black text-navy">{query?<>Results for “{query}”</>:kindLabel || 'Learning materials'}</h1><p className="mt-4 text-slate-600">{kind==='FREE'?'Choose a worksheet to download a free image or printable PDF.':'Discover fun, printable activities for little explorers.'}</p>
+<HeaderSearch query={query} country={country} subjects={filters.subjects} languages={filters.languages} kind={kind} subject={subject} language={language}/>
 <p className="my-6 text-sm font-semibold text-slate-500" role="status">{products.length} {products.length===1?'item':'items'}{kindLabel?` in ${kindLabel}`:''}{query?` matching “${query}”`:''}</p>{products.length?<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.map(p => <ProductCard country={country} key={p.id} product={p}/>)}</div>:<div className="card p-12 text-center text-slate-500">{query||subject||language?<><div className="text-5xl" aria-hidden="true">🔍</div><p className="mt-3 text-xl font-bold text-navy">No learning materials match these filters.</p><p className="mt-2">Choose another subject, language or format and search again.</p><a href={`/${country}/shop`} className="btn mt-6">Browse all materials</a></>:'No matching products available in this country yet.'}</div>}</main>}

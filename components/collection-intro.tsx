@@ -4,26 +4,41 @@ import {icons} from './menu-icons';
 const sections = {
   BOOKS: {
     title: 'Activity Books',
-    copy: 'Trace letters, solve number puzzles or explore space together. Pick a book for your child’s age and print the pages you want to try today.',
+    copy: 'Trace letters, solve number puzzles or explore space together.',
+    benefits: [
+      'Find activities that fit your child’s age.',
+      'Practise one skill at a time, at your child’s pace.',
+      'Print favourite pages again for extra practice.',
+    ],
     theme: 'from-sky-100 to-teal-50 border-sky-200',
     accent: '#89dcf2',
   },
   BUNDLE: {
     title: 'Bundled Books',
-    copy: 'Choose a set of books that go together. Start with a favourite topic, then try a new activity from the same bundle tomorrow.',
+    copy: 'Explore a set of books that go together.',
+    benefits: [
+      'Choose several books in one go.',
+      'Switch activities when your child wants a change.',
+      'Plan a week of practice from one bundle.',
+    ],
     theme: 'from-violet-100 to-pink-50 border-violet-200',
     accent: '#d3baff',
   },
   FREE: {
     title: 'Free Worksheets',
-    copy: 'Have a few minutes for a quick activity? Choose a worksheet, sign in with your email and download a free PDF or image to print at home.',
+    copy: 'Sign in with your email to get started.',
+    benefits: [
+      'Try a new topic for free.',
+      'Fit a single activity into a short break.',
+      'Download a PDF to print or an image to save.',
+    ],
     theme: 'from-amber-100 to-orange-50 border-amber-200',
     accent: '#ffdb83',
   },
 } as const;
 
 export function CollectionIntro({kind,country}:{kind:keyof typeof sections;country:string}) {
-  const {title,copy,theme,accent}=sections[kind];
+  const {title,copy,benefits,theme,accent}=sections[kind];
   return <>
     <nav aria-label="Breadcrumb" className="mb-4 text-sm font-bold">
       <ol className="flex flex-wrap items-center gap-2">
@@ -35,6 +50,14 @@ export function CollectionIntro({kind,country}:{kind:keyof typeof sections;count
       <div className="max-w-2xl">
         <h1 className="text-3xl font-black text-navy md:text-4xl lg:text-5xl">{title}</h1>
         <p className="mt-3 text-base font-medium leading-relaxed text-slate-700 lg:text-lg">{copy}</p>
+        <ul className="mx-auto mt-3 w-fit space-y-1.5 text-left text-sm font-semibold text-slate-800 sm:mx-0 lg:text-base">
+          {benefits.map(benefit => (
+            <li key={benefit} className="flex items-start gap-2">
+              <span aria-hidden="true" className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-teal-700 text-xs font-black text-white lg:mt-1">✓</span>
+              <span>{benefit}</span>
+            </li>
+          ))}
+        </ul>
       </div>
       <svg aria-hidden="true" className="h-24 w-auto shrink-0 sm:h-auto sm:w-[30%] sm:max-w-[290px]" viewBox="0 0 300 180">
         <path fill={accent} d="M47 116C30 42 92 8 151 26S248 18 261 76S222 162 143 162S56 155 47 116Z"/>

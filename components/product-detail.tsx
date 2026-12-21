@@ -81,7 +81,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
       <div className="min-w-0">
         <p className="font-extrabold text-teal-800">{p.subject} · {format}</p>
         <h1 className="my-4 break-words text-4xl font-extrabold leading-tight md:text-5xl">{p.name}</h1>
-        <div className="mb-5">{rate&&price&&<span className="text-sm font-semibold">E-Book</span>}<ProductPrice discount={discount} price={price} country={country}/></div>
+        <div className="mb-5">{rate&&price&&<span className="text-sm font-semibold">E-Book . Digital Book . E-Book + Digital Book</span>}<ProductPrice discount={discount} price={price} country={country}/></div>
         <div className="flex flex-wrap gap-2 text-sm">
           <span className="pill bg-sky-100">{ages}</span>
           <span className="pill bg-amber-100">{p.pages===1?'1 page':p.pages+' pages'}</span>

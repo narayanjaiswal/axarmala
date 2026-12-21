@@ -29,7 +29,7 @@ export function Footer({country}:{country:string}) {
         </div>
       </div>
       <div className="flex flex-wrap justify-between gap-2 border-t border-white/20 py-6 text-sm text-blue-100">
-        <span>© {new Date().getFullYear()} Axarmala.com</span><span>Printable learning materials for ages 3–6</span>
+        <span>© {new Date().getFullYear()} Axarmala.com</span><span>Printable Activity E-Book, Digital Book and Free Learning Material for Kids</span>
       </div>
     </div>
   </footer>;

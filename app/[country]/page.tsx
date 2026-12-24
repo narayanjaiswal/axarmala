@@ -1,3 +1,4 @@
+import {ensureLanguages} from '@/lib/product-language';
 import {LearningStyles} from '@/components/learning-styles';
 import { FamilyBenefits } from '@/components/family-benefits';
 import { ParentInfo } from '@/components/parent-info';
@@ -5,8 +6,10 @@ import Link from 'next/link';import { db } from '@/lib/db';import { ProductCard 
 import {Star, TrendingUp, Library} from 'lucide-react';
 
 const clean=(value:string)=>value.trim().replace(/\s+/g,' ');
-const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)\s*crafts?$/, 'art & craft');
-const pinned=['General Learning','Art & Craft'];
+const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)\s*crafts?$/, 'art & craft')
+  .replace(/^(french|hindi|english)(?: language)?$/, '$1 language')
+  .replace(/^(math|mathematics)$/, 'maths');
+const pinned=['General Learning','Art & Craft','French Language','Hindi Language','English Language','Maths','Science','Photography'];
 
 export default async function Home({params,searchParams}:{
   params:Promise<{country:string}>;
@@ -15,10 +18,12 @@ export default async function Home({params,searchParams}:{
   const {country}=await params;
   const search=await searchParams;
   const since=new Date(Date.now()-7*24*60*60*1000);
+  await ensureLanguages();
   const books=await db.product.findMany({
     where:{published:true,kind:{in:['EBOOK','WORKBOOK']},...hasPriceFor(country)},
     include:{
       ...pricesFor(country),
+      languageInfo:{select:{language:true}},
       _count:{select:{orderItems:{where:{amount:{gt:0},order:{status:'PAID',paidAt:{gte:since}}}}}}
     },
     orderBy:[{featured:'desc'},{createdAt:'desc'},{id:'asc'}]
@@ -38,6 +43,7 @@ export default async function Home({params,searchParams}:{
   for(const label of pinned) subjects.set(key(label),label);
   const selected=typeof search.subject==='string'?subjects.get(key(search.subject)):undefined;
   const matches=selected?books.filter(b=>key(b.subject)===key(selected) ||
+    (selected.endsWith(' Language') && key(b.languageInfo?.language || 'English')===key(selected)) ||
     (selected==='Art & Craft' && /\b(?:crafts?|origami|scissor skills|cut and paste)\b/i.test(b.name))):books;
   const pages=Math.ceil(matches.length/9);
   const page=Math.max(1,Math.min(pages,Math.floor(Number(search.page)||1)));
@@ -88,7 +94,7 @@ export default async function Home({params,searchParams}:{
         {subject||'All Subjects'}
       </Link>)}
   </nav>
-  {matches.length?grid(matches.slice((page-1)*9,page*9)):<p>New workbooks are coming soon.</p>}
+  {matches.length?grid(matches.slice((page-1)*9,page*9)):<p>{selected ? <>No workbooks are available for {selected} yet. <Link href={href()} className="font-bold text-teal-800 underline">Show all workbooks</Link></> : 'New workbooks are coming soon.'}</p>}
   {pages>1&&<nav aria-label="Workbook pages" className="mt-7 flex flex-wrap items-center justify-center gap-4">
     {page>1&&<Link className="btn-secondary" href={href(selected,page-1)}>← Previous</Link>}
     <span>Page {page} of {pages}</span>

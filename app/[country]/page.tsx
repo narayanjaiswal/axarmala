@@ -2,8 +2,91 @@ import {LearningStyles} from '@/components/learning-styles';
 import { FamilyBenefits } from '@/components/family-benefits';
 import { ParentInfo } from '@/components/parent-info';
 import Link from 'next/link';import { db } from '@/lib/db';import { ProductCard } from '@/components/product-card';import {hasPriceFor,pricesFor} from '@/lib/pricing';
-export default async function Home({params}:{params:Promise<{country:string}>}){const {country}=await params;const products=await db.product.findMany({where:{published:true,...hasPriceFor(country)},include:pricesFor(country),orderBy:[{featured:'desc'},{createdAt:'desc'}],take:9});return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><img src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
+import {Star, TrendingUp, Library} from 'lucide-react';
+
+const clean=(value:string)=>value.trim().replace(/\s+/g,' ');
+const key=(value:string)=>clean(value).toLowerCase();
+
+export default async function Home({params,searchParams}:{
+  params:Promise<{country:string}>;
+  searchParams:Promise<{subject?:string;page?:string}>;
+}){
+  const {country}=await params;
+  const search=await searchParams;
+  const since=new Date(Date.now()-7*24*60*60*1000);
+  const books=await db.product.findMany({
+    where:{published:true,kind:{in:['EBOOK','WORKBOOK']},...hasPriceFor(country)},
+    include:{
+      ...pricesFor(country),
+      _count:{select:{orderItems:{where:{amount:{gt:0},order:{status:'PAID',paidAt:{gte:since}}}}}}
+    },
+    orderBy:[{featured:'desc'},{createdAt:'desc'},{id:'asc'}]
+  });
+  const trending=books.filter(b=>b._count.orderItems>0)
+    .sort((a,b)=>b._count.orderItems-a._count.orderItems).slice(0,3);
+  const picks=books.filter(book=>!trending.includes(book)).slice(0,3);
+  if(picks.length<3) picks.push(...trending.slice(0,3-picks.length));
+  const subjects=new Map<string,string>();
+  for(const book of books){
+    const subject=clean(book.subject);
+    if(subject&&!subjects.has(key(subject))) subjects.set(key(subject),subject);
+  }
+  const selected=typeof search.subject==='string'?subjects.get(key(search.subject)):undefined;
+  const matches=selected?books.filter(b=>key(b.subject)===key(selected)):books;
+  const pages=Math.ceil(matches.length/9);
+  const page=Math.max(1,Math.min(pages,Math.floor(Number(search.page)||1)));
+  function href(subject?:string,n=1){
+    const query=new URLSearchParams();
+    if(subject) query.set('subject',subject);
+    if(n>1) query.set('page',String(n));
+    return '/'+country+(query.size?'?'+query.toString():'')+'#workbooks';
+  }
+  function grid(items:typeof books){
+    return <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map(book=><ProductCard key={book.id} product={book} country={country}/>)}
+    </div>;
+  }
+  return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><img src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
 <div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/shop?kind=BOOKS`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/shop?kind=FREE`}>Try Free Worksheets</Link></div></div></div></section>
 <FamilyBenefits/>
 <LearningStyles country={country}/>
-<section className="section"><div className="mb-7 flex items-end justify-between"><div><p className="font-bold uppercase tracking-widest text-orange">Parent favourites</p><h2 className="mt-1 text-4xl font-black text-navy">Featured learning materials</h2></div><Link className="font-bold text-orange" href={`/${country}/shop`}>View all →</Link></div>{products.length?<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{products.map(p=><ProductCard key={p.id} product={p} country={country}/>)}</div>:<div className="card p-14 text-center"><div className="text-6xl">🎨</div><h3 className="mt-4 text-2xl font-bold text-navy">Our first learning adventures are on their way!</h3><p className="mt-2 text-slate-600">Discover new printable materials here soon.</p></div>}</section><ParentInfo country={country}/><section className="section pb-20"><div className="rounded-[3rem] bg-navy p-12 text-center text-white"><h2 className="text-4xl font-black">Learning at home, made joyful! ✨</h2><p className="mx-auto mt-4 max-w-2xl text-lg text-blue-100">No shipping, no waiting. Pick your learning adventure, download the PDF and bring your child&apos;s curiosity to life.</p><Link href={`/${country}/shop`} className="mt-7 inline-block rounded-xl bg-lemon px-8 py-4 font-extrabold text-navy">Shop learning materials</Link></div></section></main>}
+
+<section className="section" aria-labelledby="picked">
+  <h2 id="picked" className="flex items-center gap-3 text-3xl font-black text-navy md:text-4xl">
+    <Star aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-amber-100 p-2 text-amber-700" />Picked for your kid
+  </h2>
+  <p className="mb-6 mt-2 text-slate-600">Our picks for your next activity together. Check the age range and peek inside before you choose.</p>
+  {picks.length?grid(picks):<Link className="btn" href={`/${country}/shop?kind=FREE`}>Try a free worksheet</Link>}
+</section>
+<section className="bg-gradient-to-br from-orange-50 to-amber-50" aria-labelledby="trending">
+  <div className="section">
+    <h2 id="trending" className="flex items-center gap-3 text-3xl font-black text-navy md:text-4xl">
+      <TrendingUp aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-orange-100 p-2 text-orange-800" />Trending this week
+    </h2>
+    {trending.length?<>
+      <p className="mb-6 mt-2 text-slate-700">See which books families bought most often in the past seven days.</p>
+      {grid(trending)}
+    </>:<p className="mt-3 text-slate-700">This week’s favourites haven’t emerged yet. <a className="font-bold text-teal-800 underline" href="#workbooks">Explore workbooks by subject</a></p>}
+  </div>
+</section>
+<section id="workbooks" aria-labelledby="all-books" className="section scroll-mt-6">
+  <h2 id="all-books" className="flex items-center gap-3 text-3xl font-black text-navy md:text-4xl">
+    <Library aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-teal-100 p-2 text-teal-800" />All Workbooks
+  </h2>
+  <p className="mt-2 text-slate-600">Choose a subject your child loves or find a new skill to practise at home.</p>
+  <nav aria-label="Filter workbooks by subject" className="my-6 flex flex-wrap gap-2">
+    {[undefined,...Array.from(subjects.values()).sort((a,b)=>a.localeCompare(b))].map(subject=>
+      <Link key={subject||''} prefetch={false} href={href(subject)}
+        aria-current={subject===selected?'true':undefined}
+        className={'inline-flex min-h-11 max-w-full items-center rounded-full border px-4 py-2 text-sm font-bold [overflow-wrap:anywhere] '+(subject===selected?'border-teal-800 bg-teal-800 text-white':'border-teal-200 bg-white text-teal-900 hover:bg-teal-50')}>
+        {subject||'All Subjects'}
+      </Link>)}
+  </nav>
+  {matches.length?grid(matches.slice((page-1)*9,page*9)):<p>New workbooks are coming soon.</p>}
+  {pages>1&&<nav aria-label="Workbook pages" className="mt-7 flex flex-wrap items-center justify-center gap-4">
+    {page>1&&<Link className="btn-secondary" href={href(selected,page-1)}>← Previous</Link>}
+    <span>Page {page} of {pages}</span>
+    {page<pages&&<Link className="btn-secondary" href={href(selected,page+1)}>Next →</Link>}
+  </nav>}
+</section>
+<ParentInfo country={country}/><section className="section pb-20"><div className="rounded-[3rem] bg-navy p-12 text-center text-white"><h2 className="text-4xl font-black">Learning at home, made joyful! ✨</h2><p className="mx-auto mt-4 max-w-2xl text-lg text-blue-100">No shipping, no waiting. Pick your learning adventure, download the PDF and bring your child&apos;s curiosity to life.</p><Link href={`/${country}/shop`} className="mt-7 inline-block rounded-xl bg-lemon px-8 py-4 font-extrabold text-navy">Shop learning materials</Link></div></section></main>}

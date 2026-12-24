@@ -5,7 +5,8 @@ import Link from 'next/link';import { db } from '@/lib/db';import { ProductCard 
 import {Star, TrendingUp, Library} from 'lucide-react';
 
 const clean=(value:string)=>value.trim().replace(/\s+/g,' ');
-const key=(value:string)=>clean(value).toLowerCase();
+const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)\s*crafts?$/, 'art & craft');
+const pinned=['General Learning','Art & Craft'];
 
 export default async function Home({params,searchParams}:{
   params:Promise<{country:string}>;
@@ -31,8 +32,13 @@ export default async function Home({params,searchParams}:{
     const subject=clean(book.subject);
     if(subject&&!subjects.has(key(subject))) subjects.set(key(subject),subject);
   }
+  const filters=Array.from(subjects.values())
+    .filter(subject=>!pinned.some(label=>key(label)===key(subject)))
+    .sort((a,b)=>a.localeCompare(b));
+  for(const label of pinned) subjects.set(key(label),label);
   const selected=typeof search.subject==='string'?subjects.get(key(search.subject)):undefined;
-  const matches=selected?books.filter(b=>key(b.subject)===key(selected)):books;
+  const matches=selected?books.filter(b=>key(b.subject)===key(selected) ||
+    (selected==='Art & Craft' && /\b(?:crafts?|origami|scissor skills|cut and paste)\b/i.test(b.name))):books;
   const pages=Math.ceil(matches.length/9);
   const page=Math.max(1,Math.min(pages,Math.floor(Number(search.page)||1)));
   function href(subject?:string,n=1){
@@ -75,7 +81,7 @@ export default async function Home({params,searchParams}:{
   </h2>
   <p className="mt-2 text-slate-600">Choose a subject your child loves or find a new skill to practise at home.</p>
   <nav aria-label="Filter workbooks by subject" className="my-6 flex flex-wrap gap-2">
-    {[undefined,...Array.from(subjects.values()).sort((a,b)=>a.localeCompare(b))].map(subject=>
+    {[undefined,...pinned,...filters].map(subject=>
       <Link key={subject||''} prefetch={false} href={href(subject)}
         aria-current={subject===selected?'true':undefined}
         className={'inline-flex min-h-11 max-w-full items-center rounded-full border px-4 py-2 text-sm font-bold [overflow-wrap:anywhere] '+(subject===selected?'border-teal-800 bg-teal-800 text-white':'border-teal-200 bg-white text-teal-900 hover:bg-teal-50')}>

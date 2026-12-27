@@ -1,7 +1,11 @@
-// Serve a standalone document so worksheet print styles stay isolated from the shop.
-export const dynamic = 'force-static';
+import {learningIntro} from '@/lib/learning-intro';
+import {resolveStoreCountry} from '@/lib/store-country';
 
-export function GET() {
+// Serve a standalone document so worksheet print styles stay isolated from the shop.
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const home = '/' + encodeURIComponent(await resolveStoreCountry());
   return new Response(`<!doctype html>
 <html lang="en">
 <head>
@@ -102,6 +106,18 @@ export function GET() {
       <div class="sr" role="status" id="announcement"></div>
     </section>
   </main>
+  <section class="learning-banner" aria-labelledby="learning-title">
+    <div>
+      <h2 id="learning-title">Learning at home,<br>made <span>joyful!</span></h2>
+      <p>${learningIntro}</p>
+      <nav aria-label="Learning materials">
+        <a href="${home}/shop">Shop learning materials →</a>
+        <a href="${home}/shop?kind=FREE">Free worksheets</a>
+      </nav>
+    </div>
+    <img src="/home-storybook.svg" alt="" width="420" height="320" loading="lazy">
+  </section>
+  <footer class="studio-footer"><a href="${home}">Axarmala.com</a> · Little minds, big discoveries</footer>
   <div class="notice" role="status" id="notice" hidden></div>
 </div>
 <div id="printPages" aria-hidden="true"></div>
@@ -110,6 +126,6 @@ export function GET() {
 </body>
 </html>
 `, {
-    headers: {'Content-Type': 'text/html; charset=utf-8'}
+    headers: {'Cache-Control':'private, no-store','Content-Type': 'text/html; charset=utf-8'}
   });
 }

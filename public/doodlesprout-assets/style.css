@@ -218,3 +218,21 @@ body.focused{overflow:hidden}
   .print-page>svg{width:100%;height:100%}
 }
 .back-home{display:block;color:#145875;font-size:13px;font-weight:800;text-decoration:none;line-height:18px}.back-home:hover{text-decoration:underline}.top-inner{height:auto;min-height:76px;padding-block:5px}
+
+.learning-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1200px;width:94%;margin:48px auto 24px;padding:clamp(20px,4vw,56px);background:linear-gradient(135deg,#102b66,#153c80,#086977);border-radius:36px;color:white}
+.learning-banner #learning-title{font:700 clamp(25px,4vw,54px)/1.12 var(--display);color:white}
+.learning-banner span{color:#ffd35a;text-decoration:underline;text-underline-offset:.12em}
+.learning-banner p{max-width:500px;line-height:1.6;margin:22px auto;color:#eff6ff}
+.learning-banner img{width:38%;height:auto}
+.learning-banner nav{display:flex;gap:12px;flex-wrap:wrap}
+.learning-banner a{display:inline-block;padding:13px 18px;border:1px solid #ffffff80;border-radius:16px;text-decoration:none;font-weight:800;color:white}
+.learning-banner a:first-child{background:#ffd35a;border-color:#ffd35a;color:#102b66}
+.learning-banner a:hover{text-decoration:underline}
+.studio-footer{text-align:center;padding:0 12px 36px;font-size:14px}
+.studio-footer a{color:#145875;font-weight:800}
+@media(max-width:900px){
+  .learning-banner{flex-direction:column-reverse;text-align:center}
+  .learning-banner img{width:min(224px,90%)}
+  .learning-banner nav{justify-content:center}
+}
+@media(max-width:520px){.learning-banner nav{flex-direction:column;font-size:14px}}

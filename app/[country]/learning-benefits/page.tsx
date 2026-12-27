@@ -1,20 +1,10 @@
+import { activities, subjects } from '@/lib/learning-activities';
 import Link from 'next/link';
 import { skills } from '@/lib/book-skills';
 
 export const metadata = {
   title: 'Little Activities. Big Learning Benefits | Axarmala',
-  description: 'Explore eight skills children can practise with Axarmala Activity Books, with simple activities and questions to try together at home.',
-};
-
-const activities: Record<string, [string,string]> = {
-  focus: ['Make a pattern with two stars and a moon. Cover the page and ask your child to draw it from memory. They have to remember both the shapes and their order.', 'What came just before the moon?'],
-  reason: ['Turn a page of shapes sideways. Finding a triangle that now points down gives your child a reason to count its sides instead of relying on which way it points.', 'How do you know it’s still a triangle?'],
-  solve: ['Trace a maze with a finger before using a pencil. At a dead end, let your child go back to the last fork and choose a different route.', 'Where could you try another path?'],
-  create: ['Start with one circle on a drawing page. Take turns turning copies of it into different things, from a bicycle wheel to a tiny planet. Your child gets to imagine several answers to the same challenge.', 'What could this circle become under the sea?'],
-  language: ['After a short story, invite your child to retell it to a favourite toy. Choosing words to explain the problem and its solution gives them practice putting events in order.', 'What did the character do first, and why?'],
-  motor: ['Follow a curved line with a finger, then trace it with a pencil. Your child coordinates what their eyes see with how far and how fast their hand moves.', 'Where did you slow down to stay on the line?'],
-  social: ['In a story about sharing, pause when a child is left out. Imagine the scene from each character’s point of view, then act out a kind response together.', 'What could you say to invite them to play?'],
-  confidence: ['Let your child pick a workbook page. Do one example together, then let them lead the next one. Notice a specific step they managed on their own.', 'Which part could you teach me now?'],
+  description: 'Explore 10 Axarmala subjects and see how children practise memory, reasoning, creativity and empathy through activities you can try together.',
 };
 
 export default async function LearningBenefits({params}:{params:Promise<{country:string}>}) {
@@ -30,6 +20,26 @@ export default async function LearningBenefits({params}:{params:Promise<{country
       <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">Your child reaches a dead end in a maze, pauses and tries another path. In that small moment, they’re practising how to stop, remember and rethink a plan.</p>
       <Link className="btn mt-6 inline-block" href={home+'/shop?kind=BOOKS'}>Explore Activity Books →</Link>
     </header>
+    <section aria-labelledby="subject-skills" className="my-10">
+      <h2 id="subject-skills" className="text-center text-3xl font-black text-navy">What skills will your child practise in each subject?</h2>
+      <p className="mx-auto mb-6 mt-3 max-w-2xl text-center leading-7 text-slate-700">Choose a subject to try a short activity together. As your child works through an Axarmala Activity Book, ask what they noticed and how they made their choices.</p>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {subjects.map(([icon,name,primary,example])=>(
+          <details key={name} className="group rounded-2xl border border-teal-100 bg-white shadow-sm open:border-teal-400 open:bg-teal-50">
+            <summary className="flex cursor-pointer list-none items-start gap-3 rounded-2xl p-5 hover:bg-teal-50 focus-visible:outline-teal-700 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="rounded-xl bg-amber-50 p-2 text-2xl">{icon}</span>
+              <span className="flex-1">
+                <span className="block text-xl font-extrabold text-navy">{name}</span>
+                <span className="mt-1 block leading-6 text-slate-700">{primary}</span>
+              </span>
+              <span aria-hidden="true" className="text-2xl font-bold text-teal-800 group-open:hidden">+</span>
+              <span aria-hidden="true" className="hidden text-2xl font-bold text-teal-800 group-open:block">−</span>
+            </summary>
+            <p className="mx-5 mb-5 border-t border-teal-200 pt-4 leading-7 text-slate-700"><strong className="block text-teal-900">Try it together</strong>{example}</p>
+          </details>
+        ))}
+      </div>
+    </section>
     <section className="mx-auto my-10 max-w-3xl">
       <h2 className="text-2xl font-black text-navy">What’s happening while your child plays?</h2>
       <p className="mt-3 leading-7 text-slate-700">Cognitive skills help children take in information and use it. In that maze, <strong>working memory</strong> helps them remember the route they tried. <strong>Self-control</strong> helps them pause before drawing another line. <strong>Flexible thinking</strong> helps them change their plan.</p>

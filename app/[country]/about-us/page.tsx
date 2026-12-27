@@ -85,15 +85,15 @@ export default async function AboutUs({params}:{params:Promise<{country:string}>
       <section aria-labelledby="subject-guide" className="my-14">
         <h2 id="subject-guide" className="text-3xl font-black">Start with what your child loves</h2>
         <p className="mt-3 max-w-3xl leading-7">A child who loves taking photos can practise noticing details by photographing a toy from two angles. A child who loves stories can practise empathy by imagining how each character feels.</p>
-        <details className="my-5 rounded-2xl bg-amber-50">
-          <summary className="cursor-pointer rounded-2xl p-5 font-extrabold text-teal-900 focus-visible:outline-teal-800">Explore the skills behind {subjects.length} subjects</summary>
+        <div className="my-5 rounded-2xl bg-amber-50">
+          <h3 className="p-5 font-extrabold text-teal-900">Explore the skills behind {subjects.length} subjects</h3>
           <ul className="grid gap-5 px-5 pb-6 sm:grid-cols-2">
             {subjects.map(([icon,name,primary])=><li key={name}>
-              <h3 className="font-extrabold"><span aria-hidden="true">{icon}</span> {name}</h3>
+              <h4 className="font-extrabold"><span aria-hidden="true">{icon}</span> {name}</h4>
               <p className="mt-1 leading-6">{primary}</p>
             </li>)}
           </ul>
-        </details>
+        </div>
         <Link className="font-bold text-teal-900 underline underline-offset-4" href={home+'/learning-benefits'}>Little Activities. Big Learning Benefits →</Link>
       </section>
       <section>

@@ -4,7 +4,10 @@ import {ageRanges} from '@/lib/age-ranges';
 import {detectPdfLanguage,productLanguages} from '@/lib/pdf-language';
 import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
-type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
+import {productSubjects} from '@/lib/product-subjects';
+
+import {bookSkills,skills} from '@/lib/book-skills';
+type Product={learningInfo?:{benefit:string;skills?:string|null}|null;id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
 const [error,setError] = useState('');
 async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -28,7 +31,7 @@ async function submit(event: React.FormEvent<HTMLFormElement>) {
 const [pages,setPages]=useState(product?.pages?.toString() ?? '');
 const [source,setSource]=useState<Source|null>(null);
 const [kind,setKind]=useState(product?.kind||'EBOOK');
-const [subject,setSubject]=useState(product?.subject||'General Learning');
+const [subject,setSubject]=useState(product?.subject||productSubjects[0]);
 const [manualLanguage,setManualLanguage]=useState<string|undefined>();
 const [detectedLanguage,setDetectedLanguage]=useState<string|undefined>();
 const language=manualLanguage ?? detectedLanguage ?? (product?.languageInfo?.language || 'English');
@@ -36,8 +39,14 @@ const [ageNote,setAgeNote]=useState('');
 const [ageRange,setAgeRange]=useState(product?product.ageMin+'-'+product.ageMax:'3-6');
 const [name,setName]=useState(product?.name || undefined);
 const [slug,setSlug]=useState(product?.slug || undefined);
+const [benefit,setBenefit]=useState<string|undefined>();
 const [description,setDescription]=useState(product?.description || undefined);
 const auto=source?productCopy(source,{kind,subject,ageRange,pages},name):null;
+const [chosen,setChosen]=useState<string[]|undefined>();
+const suggested=source
+  ? bookSkills(null,source.filename,source.title,source.topic,...source.samples,subject)
+  : bookSkills(null,name,description,subject);
+const checkedSkills=chosen ?? (product?.learningInfo?.skills!=null ? bookSkills(product.learningInfo.skills) : suggested);
 const [pageNote,setPageNote]=useState('');
 const [pdf,setPdf]=useState(product?.pdfPath||'');const [cover,setCover]=useState(product?.coverUrl||'');const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
 const [images,setImages]=useState(()=>readGallery(product?.previewUrl).images);
@@ -66,6 +75,7 @@ if(!res.ok)throw new Error(data.error||'Upload failed');
         }
         if(range) setAgeRange(range);
         setAgeNote(range?'Detected from PDF upload. Please review.':'No supported age detected. Check the selected ages.');
+        setBenefit(undefined);
         setSource({filename:file.name,title:data.title,topic:data.topic,samples:data.samples||[]});
         const detected=Number.isInteger(data.pages) && data.pages>0;
         setPages(detected ? String(data.pages) : '');
@@ -122,7 +132,14 @@ async function upload(input:HTMLInputElement,kind:'cover'|'gallery'|'pdf'){
 return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
   <input type="hidden" name="id" value={product?.id||''}/>
   <div className="col-span-full grid gap-3 sm:grid-cols-2 lg:grid-cols-5 [&>label]:min-w-0">
-    <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject<input className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}/></label>
+    <label>Type<select className="admin-input" name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['EBOOK','WORKSHEET','WORKBOOK','BUNDLE'].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label>Subject
+      <select required className="admin-input" name="subject" value={subject} onChange={e=>setSubject(e.target.value)}>
+        {productSubjects.map(value=><option key={value} value={value}>{value}</option>)}
+        {product?.subject && !productSubjects.includes(product.subject) &&
+          <option value={product.subject}>{product.subject} (current)</option>}
+      </select>
+    </label>
     <label className="min-w-0">Language
       <input required className="admin-input" name="language" list="product-languages" maxLength={50}
         value={language} onChange={e=>setManualLanguage(e.target.value)}/>
@@ -152,14 +169,13 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     </label>
   </div>
   {auto && <div className="col-span-full rounded-xl bg-emerald-50 p-4 text-sm text-teal-950">
-    <p role="status">PDF suggestions are ready. Review the name, URL slug and description before saving.</p>
+    <p role="status">PDF suggestions are ready. Review both activity fields before saving.</p>
     <button type="button" className="mt-2 font-bold underline" onClick={()=>{
       if ((name || slug || description) && !window.confirm('Replace the name, URL slug and description with new PDF suggestions? Changing a published URL may break existing links.')) return;
       setName(undefined); setSlug(undefined); setDescription(undefined);
-    }}>Regenerate all three fields</button>
+    }}>Regenerate name, URL slug and activity description</button>
   </div>}
   <label>Name<input required className="admin-input" name="name" value={name ?? auto?.name ?? ''} onChange={e=>setName(e.target.value==='' && !source?undefined:e.target.value)}/></label><label>URL slug<input className="admin-input" name="slug" value={slug ?? auto?.slug ?? ''} onChange={e=>setSlug(e.target.value==='' && !source?undefined:e.target.value)}/></label>
-  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
   <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
     <label className="font-bold">Upload Cover Image
       <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"
@@ -184,4 +200,30 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
       </div>)}
     </div>
   </section>
-  <label className="col-span-full">Upload downloadable PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="originalPdfPath" value={product?.pdfPath||''}/><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{product?.pdfPath && pdf!==product.pdfPath ? 'Saving will replace the current PDF and delete the old file unless another product uses it.' : pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}<label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><p className="text-sm text-slate-600">{product?.published?'This book is live. Saved edits will be visible immediately.':'Save as a draft, then publish from Product List.'}</p>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':product?.published?'Save changes':'Save draft'}</button></form>}
+  <label className="col-span-full">Upload PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="originalPdfPath" value={product?.pdfPath||''}/><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{product?.pdfPath && pdf!==product.pdfPath ? 'Saving will replace the current PDF and delete the old file unless another product uses it.' : pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}
+  <label className="col-span-full">What Activity Your Kid Do<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
+  <div className="col-span-full">
+    <label>Why This Activity Critical to Your Kid&apos;s Learning
+      <textarea className="admin-input min-h-24" name="benefit" maxLength={5000}
+        value={benefit ?? auto?.benefit ?? product?.learningInfo?.benefit ?? ''}
+        onChange={e=>setBenefit(e.target.value)} readOnly={busy||saving}/>
+    </label>
+    <p className="mt-1 text-sm text-slate-600">Uploading a PDF suggests new text for this field. Review it before saving.</p>
+    {auto && <button type="button" className="mt-2 font-bold underline" onClick={()=>setBenefit(undefined)}>Use PDF suggestion</button>}
+    {auto && product?.learningInfo?.benefit && <button type="button" className="ml-4 font-bold underline" onClick={()=>setBenefit(product.learningInfo?.benefit)}>Restore saved text</button>}
+  </div>
+  <fieldset className="col-span-full rounded-2xl border border-teal-200 p-4">
+    <legend className="px-2 font-bold text-navy">Skills Your Child Will Practise</legend>
+    <input type="hidden" name="skillsPresent" value="1"/>
+    <p className="mb-3 text-sm text-slate-600">Tick the skills this book covers. Only selected skills appear on the product page.</p>
+    <div className="grid gap-3 md:grid-cols-2">
+      {skills.map(skill=><label key={skill.id} className="flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3">
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-teal-700" name="skills" value={skill.id}
+          checked={checkedSkills.includes(skill.id)}
+          onChange={e=>setChosen(e.target.checked?[...checkedSkills,skill.id]:checkedSkills.filter(id=>id!==skill.id))}/>
+        <span><strong>{skill.icon} {skill.name}</strong><span className="block text-sm font-normal text-slate-600">{skill.text}</span></span>
+      </label>)}
+    </div>
+    <button type="button" className="mt-3 font-bold text-teal-800 underline" onClick={()=>setChosen(suggested)}>Use suggested skills</button>
+  </fieldset>
+  <label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><p className="text-sm text-slate-600">{product?.published?'This book is live. Saved edits will be visible immediately.':'Save as a draft, then publish from Product List.'}</p>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':product?.published?'Save changes':'Save draft'}</button></form>}

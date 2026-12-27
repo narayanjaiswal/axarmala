@@ -1,3 +1,5 @@
+import {bookSkills,skills} from '@/lib/book-skills';
+import {ensureLearning} from '@/lib/product-learning';
 import {discountPercent} from './discount-badge';
 import {digitalRate} from '@/lib/digital';
 import {addBook} from '@/lib/add-book';
@@ -20,7 +22,8 @@ export type Props = {searchParams:Promise<Record<string,string|string[]|undefine
 const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://axarmala.com';
 const details = cache(async (country:string,slug:string,preview:boolean) => {
   const sheet=freeWorksheets(country).find(item=>item.slug===slug);
-  const p = sheet ?? await db.product.findUnique({where:{slug},include:pricesFor(country)});
+  if(!sheet) await ensureLearning();
+  const p = sheet ?? await db.product.findUnique({where:{slug},include:{...pricesFor(country),learningInfo:true}});
   if (!p || (!p.published && (!preview || !(await getUser())?.isAdmin))) notFound();
   const price = pickPrice<{countryCode:string;amount:number;compareAt:number|null;country:{currency:string}}>(p.prices,country);
   const url = new URL(productPath(country,p),base).href;
@@ -54,6 +57,9 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     }
     permanentRedirect(productPath(country,p) + (query.size ? '?' + query.toString() : ''));
   }
+  const selectedSkills=p.kind==='EBOOK'
+    ? bookSkills('learningInfo' in p ? p.learningInfo?.skills : null,p.name,p.description,p.subject)
+    : [];
   const gallery=readGallery(p.previewUrl);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
   const discount = discountPercent(price);
@@ -87,8 +93,24 @@ export default async function ProductDetail({params,searchParams,section}:Props 
           <span className="pill bg-amber-100">{p.pages===1?'1 page':p.pages+' pages'}</span>
           <span className="pill bg-emerald-100">{sheet?'18.5 cm × 25 cm · PNG & PDF':rate?'Online reading available':'Printable PDF'}</span>
         </div>
-        <h2 className="mt-6 text-2xl font-bold">About this {format.toLowerCase()}</h2>
+        <h2 className="mt-6 text-2xl font-bold">What Activity Your Kid Do</h2>
         <p className="mt-3 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.description}</p>
+        {'learningInfo' in p && p.learningInfo?.benefit && (
+          <section className="mt-5 rounded-2xl bg-teal-50 p-5">
+            <h2 className="text-xl font-bold text-teal-900">Why This Activity Critical to Your Kid&apos;s Learning</h2>
+            <p className="mt-2 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.learningInfo.benefit}</p>
+          </section>
+        )}
+        {selectedSkills.length>0 && <section className="mt-6">
+          <h2 className="text-2xl font-bold text-navy">Skills Your Child Will Practise</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {skills.filter(skill=>selectedSkills.includes(skill.id)).map(skill=>
+              <li key={skill.id} className="rounded-2xl border border-sky-100 bg-sky-50 p-4">
+                <strong className="text-navy"><span aria-hidden="true">{skill.icon}</span> {skill.name}</strong>
+                <p className="mt-1 text-sm leading-6 text-slate-700">{skill.text}</p>
+              </li>)}
+          </ul>
+        </section>}
         <p className="mt-5 font-semibold">Digital product. No physical item will be shipped.</p>
         <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
           {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : (available || (p.pdfPath && rate)) ? <>

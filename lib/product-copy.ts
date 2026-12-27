@@ -1,3 +1,4 @@
+import {learningBenefit} from './learning-benefit';
 export type Source = {filename:string;title?:string;topic?:string;samples:string[]};
 type Fields = {kind:string;subject:string;ageRange:string;pages:string};
 
@@ -41,5 +42,5 @@ export function productCopy(source:Source, fields:Fields, customName?:string) {
   else if(/\b(step by step|daily routines|how to)\b/.test(text))
     activity='Choose one task to try together. Pause after each step and ask your child what comes next.';
   else if(topic) activity='Explore '+topic+' together. Ask your child to pick a favourite page and share one thing they noticed.';
-  return {name,slug,description:[intro,activity,'Download the PDF and print the pages you want to use at home or in the classroom.'].join('\n\n')};
+  return {name,slug,benefit:learningBenefit(source.title,source.filename,source.topic,...source.samples,fields.subject,name),description:[intro,activity,'Download the PDF and print the pages you want to use at home or in the classroom.'].join('\n\n')};
 }

@@ -1,5 +1,6 @@
 import {access} from '@/lib/digital';import {labels} from '@/lib/formats';
 import {DigitalPrices} from './digital-prices';
+import {ensureLearning} from '@/lib/product-learning';
 import {ensureLanguages} from '@/lib/product-language';
 import {recentDownloads} from '@/lib/worksheet-access';
 import {BundleBuilder} from './bundle-builder';
@@ -8,7 +9,8 @@ import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
 export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
 await ensureLanguages();
-const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
+    await ensureLearning();
+const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true,learningInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
 const types={EBOOK:'E-book',WORKBOOK:'Workbook',WORKSHEET:'Worksheet',BUNDLE:'Bundled Books'};
 const fmt=await access(tab==='orders'?orders.flatMap(o=>o.items):[]);
 const history=[
@@ -27,6 +29,10 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
       <Link className="rounded-lg bg-slate-100 px-3 py-2" href={'/admin?tab=upload&edit='+p.id}>Edit</Link>
       <Link className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900" prefetch={false}
         href={productPath(country,p)+'?preview=1'} target="_blank" rel="noopener noreferrer">Preview</Link>
+      {p.kind==='EBOOK' && (p.pdfPath
+        ? <a href={'/admin/document/'+p.id} target="_blank" rel="noopener noreferrer"
+            className="rounded-lg bg-indigo-100 px-3 py-2 text-indigo-900 hover:bg-indigo-200">View Document<span className="sr-only"> (opens in a new tab)</span></a>
+        : <button type="button" disabled title="Upload a PDF first" className="rounded-lg bg-slate-100 px-3 py-2 text-slate-500">View Document</button>)}
       <Link className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900" href={'/admin?tab=pricing&edit='+p.id}>Pricing</Link>
       <form action={setPublication}>
         <input type="hidden" name="id" value={p.id}/>

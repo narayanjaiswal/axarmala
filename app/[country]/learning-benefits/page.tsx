@@ -3,8 +3,71 @@ import { skills } from '@/lib/book-skills';
 
 export const metadata = {
   title: 'Little Activities. Big Learning Benefits | Axarmala',
-  description: 'Explore eight skills children can practise with Axarmala Activity Books, with simple activities and questions to try together at home.',
+  description: 'Explore 10 Axarmala subjects and see how children practise memory, reasoning, creativity and empathy through activities you can try together.',
 };
+
+const subjects = [
+  [
+    "🔍",
+    "General Learning",
+    "Memory, observation, classification and curiosity",
+    "Study a picture of a kitchen, then cover it. Ask your child to name what they remember, group the objects by use and explain why a cup might belong in two groups."
+  ],
+  [
+    "📖",
+    "English Language",
+    "Language processing, comprehension and expression",
+    "Read a story up to a surprising moment. Ask your child to explain what happened in their own words and pick the sentence that gave them a clue."
+  ],
+  [
+    "🪷",
+    "Hindi Language",
+    "Memory, symbol recognition and language processing",
+    "Find क in कमल (lotus) and कलम (pen). Say both words aloud, cover them and invite your child to write the letter that makes the first sound."
+  ],
+  [
+    "💬",
+    "French Language",
+    "Vocabulary, recall and language flexibility",
+    "Point to a cat and say “un chat”. Turn the page, ask your child to recall the French word, then take turns naming other animals in French and your home language."
+  ],
+  [
+    "🧮",
+    "Maths",
+    "Numerical thinking, reasoning and problem-solving",
+    "Draw eight strawberries on two plates. Ask your child to share them equally, then move one berry and work out how to make the plates equal again."
+  ],
+  [
+    "🌱",
+    "Science",
+    "Observation, prediction and critical thinking",
+    "Ask which will melt first, an ice cube in the sun or one in the shade. Draw what happens to each after five minutes and compare the drawings with the prediction."
+  ],
+  [
+    "🎨",
+    "Art & Craft",
+    "Creativity, spatial awareness and motor coordination",
+    "Turn paper triangles and circles into an animal. Let your child rotate the pieces to find a place for each one, then glue them down and draw the details."
+  ],
+  [
+    "📷",
+    "Photography",
+    "Visual perception, attention, creativity and decision-making",
+    "Photograph a toy from above and from floor level. Ask your child to pick the photo that makes the toy look bigger and explain what changed in the frame."
+  ],
+  [
+    "🧩",
+    "Reasoning",
+    "Logical thinking, pattern recognition and planning",
+    "Draw a repeating row of two dots and a star. Ask your child to describe the rule and plan the next three marks before picking up the pencil."
+  ],
+  [
+    "🤝",
+    "Moral Education",
+    "Empathy, judgement and social understanding",
+    "Imagine two friends who both want the last red crayon. Ask how each friend might feel, then act out two solutions and discuss which feels fair to both."
+  ]
+] as const;
 
 const activities: Record<string, [string,string]> = {
   focus: ['Make a pattern with two stars and a moon. Cover the page and ask your child to draw it from memory. They have to remember both the shapes and their order.', 'What came just before the moon?'],
@@ -30,6 +93,26 @@ export default async function LearningBenefits({params}:{params:Promise<{country
       <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">Your child reaches a dead end in a maze, pauses and tries another path. In that small moment, they’re practising how to stop, remember and rethink a plan.</p>
       <Link className="btn mt-6 inline-block" href={home+'/shop?kind=BOOKS'}>Explore Activity Books →</Link>
     </header>
+    <section aria-labelledby="subject-skills" className="my-10">
+      <h2 id="subject-skills" className="text-center text-3xl font-black text-navy">What skills will your child practise in each subject?</h2>
+      <p className="mx-auto mb-6 mt-3 max-w-2xl text-center leading-7 text-slate-700">Choose a subject to try a short activity together. As your child works through an Axarmala Activity Book, ask what they noticed and how they made their choices.</p>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {subjects.map(([icon,name,primary,example])=>(
+          <details key={name} className="group rounded-2xl border border-teal-100 bg-white shadow-sm open:border-teal-400 open:bg-teal-50">
+            <summary className="flex cursor-pointer list-none items-start gap-3 rounded-2xl p-5 hover:bg-teal-50 focus-visible:outline-teal-700 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="rounded-xl bg-amber-50 p-2 text-2xl">{icon}</span>
+              <span className="flex-1">
+                <span className="block text-xl font-extrabold text-navy">{name}</span>
+                <span className="mt-1 block leading-6 text-slate-700">{primary}</span>
+              </span>
+              <span aria-hidden="true" className="text-2xl font-bold text-teal-800 group-open:hidden">+</span>
+              <span aria-hidden="true" className="hidden text-2xl font-bold text-teal-800 group-open:block">−</span>
+            </summary>
+            <p className="mx-5 mb-5 border-t border-teal-200 pt-4 leading-7 text-slate-700"><strong className="block text-teal-900">Try it together</strong>{example}</p>
+          </details>
+        ))}
+      </div>
+    </section>
     <section className="mx-auto my-10 max-w-3xl">
       <h2 className="text-2xl font-black text-navy">What’s happening while your child plays?</h2>
       <p className="mt-3 leading-7 text-slate-700">Cognitive skills help children take in information and use it. In that maze, <strong>working memory</strong> helps them remember the route they tried. <strong>Self-control</strong> helps them pause before drawing another line. <strong>Flexible thinking</strong> helps them change their plan.</p>

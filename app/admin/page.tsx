@@ -27,6 +27,10 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
       <Link className="rounded-lg bg-slate-100 px-3 py-2" href={'/admin?tab=upload&edit='+p.id}>Edit</Link>
       <Link className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900" prefetch={false}
         href={productPath(country,p)+'?preview=1'} target="_blank" rel="noopener noreferrer">Preview</Link>
+      {p.kind==='EBOOK' && (p.pdfPath
+        ? <a href={'/admin/document/'+p.id} target="_blank" rel="noopener noreferrer"
+            className="rounded-lg bg-indigo-100 px-3 py-2 text-indigo-900 hover:bg-indigo-200">View Document<span className="sr-only"> (opens in a new tab)</span></a>
+        : <button type="button" disabled title="Upload a PDF first" className="rounded-lg bg-slate-100 px-3 py-2 text-slate-500">View Document</button>)}
       <Link className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900" href={'/admin?tab=pricing&edit='+p.id}>Pricing</Link>
       <form action={setPublication}>
         <input type="hidden" name="id" value={p.id}/>

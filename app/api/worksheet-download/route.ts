@@ -1,3 +1,4 @@
+import hindiFive from '@/lib/hindi-set-five-data.json';
 import hindiFour from '@/lib/hindi-set-four-data.json';
 import frenchThree from '@/lib/french-set-three-data.json';
 import frenchTwo from '@/lib/french-set-two-data.json';
@@ -21,7 +22,7 @@ export async function POST(req:Request){
   const sheet=freeWorksheets(countryCode).find(s=>s.slug===slug);
   if(!sheet || (format!=='pdf' && format!=='png')) return new Response(null,{status:404});
   const filename=sheet.slug+'.'+format;
-  const encoded=(hindiFour as Record<string,string>)[filename] ?? (frenchThree as Record<string,string>)[filename] ?? (frenchTwo as Record<string,string>)[filename] ?? (vocabulary as Record<string,string>)[filename] ?? (grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
+  const encoded=(hindiFive as Record<string,string>)[filename] ?? (hindiFour as Record<string,string>)[filename] ?? (frenchThree as Record<string,string>)[filename] ?? (frenchTwo as Record<string,string>)[filename] ?? (vocabulary as Record<string,string>)[filename] ?? (grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
   if(!encoded) return new Response(null,{status:404});
   await recordDownload({id:randomUUID(),email:user.email,countryCode,name:sheet.name,format:format.toUpperCase(),time:Date.now()});
   return new Response(new Uint8Array(Buffer.from(encoded,'base64')),{headers:{

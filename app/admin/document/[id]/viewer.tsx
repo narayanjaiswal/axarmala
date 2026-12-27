@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 
-export default function Viewer({id,title}:{id:string;title:string}){
+export default function Viewer({id,title,ageMin,ageMax}:{id:string;title:string;ageMin:number;ageMax:number}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const [number,setNumber]=useState(1);
   const [count,setCount]=useState(0);
@@ -45,7 +45,12 @@ export default function Viewer({id,title}:{id:string;title:string}){
     <header className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 shadow-sm">
       <div className="min-w-0 flex-1 basis-52">
         <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Axarmala · Admin preview</p>
-        <h1 className="truncate font-bold" title={title}>{title}</h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="min-w-0 font-bold [overflow-wrap:anywhere]">{title}</h1>
+          <span className="whitespace-nowrap rounded-full bg-sky-100 px-3 py-1 text-sm font-bold text-sky-900">
+            {ageMin===ageMax ? `Age ${ageMin}` : `Ages ${ageMin}–${ageMax}`}
+          </span>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm font-bold">
         <button className="rounded-lg bg-navy p-2 text-white disabled:opacity-40" disabled={!!status||number<=1} onClick={()=>setNumber(number-1)}>Previous</button>

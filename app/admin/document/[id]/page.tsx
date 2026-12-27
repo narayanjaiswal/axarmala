@@ -7,7 +7,7 @@ export const metadata={title:'Document preview',robots:{index:false,follow:false
 export default async function DocumentPage({params}:{params:Promise<{id:string}>}){
   if(!(await getUser())?.isAdmin) redirect('/login');
   const {id}=await params;
-  const book=await db.product.findFirst({where:{id,kind:'EBOOK',pdfPath:{not:null}},select:{name:true}});
+  const book=await db.product.findFirst({where:{id,kind:'EBOOK',pdfPath:{not:null}},select:{name:true,ageMin:true,ageMax:true}});
   if(!book) notFound();
-  return <Viewer id={id} title={book.name}/>;
+  return <Viewer id={id} title={book.name} ageMin={book.ageMin} ageMax={book.ageMax}/>;
 }

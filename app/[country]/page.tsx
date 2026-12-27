@@ -9,7 +9,7 @@ const clean=(value:string)=>value.trim().replace(/\s+/g,' ');
 const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)\s*crafts?$/, 'art & craft')
   .replace(/^(french|hindi|english)(?: language)?$/, '$1 language')
   .replace(/^(math|mathematics)$/, 'maths');
-const pinned=['General Learning','Art & Craft','French Language','Hindi Language','English Language','Maths','Science','Photography'];
+import {productSubjects as pinned} from '@/lib/product-subjects';
 
 export default async function Home({params,searchParams}:{
   params:Promise<{country:string}>;

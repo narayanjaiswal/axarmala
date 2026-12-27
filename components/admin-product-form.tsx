@@ -6,7 +6,7 @@ import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
 import {productSubjects} from '@/lib/product-subjects';
 
-type Product={id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
+type Product={learningInfo?:{benefit:string}|null;id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
 const [error,setError] = useState('');
 async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -38,6 +38,7 @@ const [ageNote,setAgeNote]=useState('');
 const [ageRange,setAgeRange]=useState(product?product.ageMin+'-'+product.ageMax:'3-6');
 const [name,setName]=useState(product?.name || undefined);
 const [slug,setSlug]=useState(product?.slug || undefined);
+const [benefit,setBenefit]=useState<string|undefined>();
 const [description,setDescription]=useState(product?.description || undefined);
 const auto=source?productCopy(source,{kind,subject,ageRange,pages},name):null;
 const [pageNote,setPageNote]=useState('');
@@ -68,6 +69,7 @@ if(!res.ok)throw new Error(data.error||'Upload failed');
         }
         if(range) setAgeRange(range);
         setAgeNote(range?'Detected from PDF upload. Please review.':'No supported age detected. Check the selected ages.');
+        setBenefit(undefined);
         setSource({filename:file.name,title:data.title,topic:data.topic,samples:data.samples||[]});
         const detected=Number.isInteger(data.pages) && data.pages>0;
         setPages(detected ? String(data.pages) : '');
@@ -161,14 +163,24 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     </label>
   </div>
   {auto && <div className="col-span-full rounded-xl bg-emerald-50 p-4 text-sm text-teal-950">
-    <p role="status">PDF suggestions are ready. Review the name, URL slug and description before saving.</p>
+    <p role="status">PDF suggestions are ready. Review both activity fields before saving.</p>
     <button type="button" className="mt-2 font-bold underline" onClick={()=>{
       if ((name || slug || description) && !window.confirm('Replace the name, URL slug and description with new PDF suggestions? Changing a published URL may break existing links.')) return;
       setName(undefined); setSlug(undefined); setDescription(undefined);
-    }}>Regenerate all three fields</button>
+    }}>Regenerate name, URL slug and activity description</button>
   </div>}
   <label>Name<input required className="admin-input" name="name" value={name ?? auto?.name ?? ''} onChange={e=>setName(e.target.value==='' && !source?undefined:e.target.value)}/></label><label>URL slug<input className="admin-input" name="slug" value={slug ?? auto?.slug ?? ''} onChange={e=>setSlug(e.target.value==='' && !source?undefined:e.target.value)}/></label>
-  <label className="col-span-full">Description<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
+  <label className="col-span-full">What Activity Your Kid Do<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
+  <div className="col-span-full">
+    <label>Why This Activity Critical to Your Kid&apos;s Learning
+      <textarea className="admin-input min-h-24" name="benefit" maxLength={5000}
+        value={benefit ?? auto?.benefit ?? product?.learningInfo?.benefit ?? ''}
+        onChange={e=>setBenefit(e.target.value)} readOnly={busy||saving}/>
+    </label>
+    <p className="mt-1 text-sm text-slate-600">Uploading a PDF suggests new text for this field. Review it before saving.</p>
+    {auto && <button type="button" className="mt-2 font-bold underline" onClick={()=>setBenefit(undefined)}>Use PDF suggestion</button>}
+    {auto && product?.learningInfo?.benefit && <button type="button" className="ml-4 font-bold underline" onClick={()=>setBenefit(product.learningInfo?.benefit)}>Restore saved text</button>}
+  </div>
   <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
     <label className="font-bold">Upload Cover Image
       <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"

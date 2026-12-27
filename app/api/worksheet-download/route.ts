@@ -1,3 +1,4 @@
+import englishTwo from '@/lib/english-set-two-data.json';
 import englishOne from '@/lib/english-set-one-data.json';
 import hindiSeven from '@/lib/hindi-set-seven-data.json';
 import frenchFive from '@/lib/french-set-five-data.json';
@@ -27,7 +28,7 @@ export async function POST(req:Request){
   const sheet=freeWorksheets(countryCode).find(s=>s.slug===slug);
   if(!sheet || (format!=='pdf' && format!=='png')) return new Response(null,{status:404});
   const filename=sheet.slug+'.'+format;
-  const encoded=(englishOne as Record<string,string>)[filename] ?? (hindiSeven as Record<string,string>)[filename] ?? (frenchFive as Record<string,string>)[filename] ?? (frenchFour as Record<string,string>)[filename] ?? (hindiSix as Record<string,string>)[filename] ?? (hindiFive as Record<string,string>)[filename] ?? (hindiFour as Record<string,string>)[filename] ?? (frenchThree as Record<string,string>)[filename] ?? (frenchTwo as Record<string,string>)[filename] ?? (vocabulary as Record<string,string>)[filename] ?? (grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
+  const encoded=(englishTwo as Record<string,string>)[filename] ?? (englishOne as Record<string,string>)[filename] ?? (hindiSeven as Record<string,string>)[filename] ?? (frenchFive as Record<string,string>)[filename] ?? (frenchFour as Record<string,string>)[filename] ?? (hindiSix as Record<string,string>)[filename] ?? (hindiFive as Record<string,string>)[filename] ?? (hindiFour as Record<string,string>)[filename] ?? (frenchThree as Record<string,string>)[filename] ?? (frenchTwo as Record<string,string>)[filename] ?? (vocabulary as Record<string,string>)[filename] ?? (grammar as Record<string,string>)[filename] ?? (hindi as Record<string,string>)[filename] ?? ((sheet.language==='French' ? french : originals) as Record<string,string>)[filename];
   if(!encoded) return new Response(null,{status:404});
   await recordDownload({id:randomUUID(),email:user.email,countryCode,name:sheet.name,format:format.toUpperCase(),time:Date.now()});
   return new Response(new Uint8Array(Buffer.from(encoded,'base64')),{headers:{

@@ -176,6 +176,31 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     }}>Regenerate name, URL slug and activity description</button>
   </div>}
   <label>Name<input required className="admin-input" name="name" value={name ?? auto?.name ?? ''} onChange={e=>setName(e.target.value==='' && !source?undefined:e.target.value)}/></label><label>URL slug<input className="admin-input" name="slug" value={slug ?? auto?.slug ?? ''} onChange={e=>setSlug(e.target.value==='' && !source?undefined:e.target.value)}/></label>
+  <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+    <label className="font-bold">Upload Cover Image
+      <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"
+        disabled={busy||saving} onChange={e=>upload(e.currentTarget,'cover')}/>
+    </label>
+    {cover && <img className="mt-3 h-32 rounded-lg object-contain" src={cover} alt="Current cover"/>}
+  </div>
+  <section className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+    <label className="font-bold">Upload More Images
+      <input multiple className="admin-input mt-2 font-normal" type="file" accept="image/png,image/jpeg,image/webp"
+        disabled={busy||saving} onChange={e=>upload(e.currentTarget,'gallery')}/>
+    </label>
+    <p className="mt-2 text-sm">PDF uploads automatically generate up to three public previews without added watermarks for “Inside the book”. You can also add your own images. PNG, JPEG or WebP, up to 8 MB each.</p>
+    {previewNote && <p role="status" className="mt-2 font-bold text-navy">{previewNote}</p>}
+    <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
+      {images.map((url,i)=><div className="rounded-xl bg-white p-2 text-center" key={url}>
+        {generated.includes(url) && <><input type="hidden" name="generatedImage" value={url}/><span className="text-xs font-bold text-teal-800">Auto preview</span></>}
+        <input name="galleryImage" type="hidden" value={url}/>
+        <img src={url} className="h-32 w-full object-contain" alt={'Preview '+(i+1)}/>
+        <button type="button" className="mt-2 text-sm font-bold text-red-800" disabled={busy||saving}
+          aria-label={'Remove preview '+(i+1)} onClick={()=>setImages(prev=>prev.filter(item=>item!==url))}>Remove</button>
+      </div>)}
+    </div>
+  </section>
+  <label className="col-span-full">Upload PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="originalPdfPath" value={product?.pdfPath||''}/><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{product?.pdfPath && pdf!==product.pdfPath ? 'Saving will replace the current PDF and delete the old file unless another product uses it.' : pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}
   <label className="col-span-full">What Activity Your Kid Do<textarea className="admin-input min-h-24" required minLength={10} name="description" value={description ?? auto?.description ?? ''} onChange={e=>setDescription(e.target.value==='' && !source?undefined:e.target.value)}/></label>
   <div className="col-span-full">
     <label>Why This Activity Critical to Your Kid&apos;s Learning
@@ -201,28 +226,4 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     </div>
     <button type="button" className="mt-3 font-bold text-teal-800 underline" onClick={()=>setChosen(suggested)}>Use suggested skills</button>
   </fieldset>
-  <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
-    <label className="font-bold">Upload Cover Image
-      <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"
-        disabled={busy||saving} onChange={e=>upload(e.currentTarget,'cover')}/>
-    </label>
-    {cover && <img className="mt-3 h-32 rounded-lg object-contain" src={cover} alt="Current cover"/>}
-  </div>
-  <section className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
-    <label className="font-bold">Upload More Images
-      <input multiple className="admin-input mt-2 font-normal" type="file" accept="image/png,image/jpeg,image/webp"
-        disabled={busy||saving} onChange={e=>upload(e.currentTarget,'gallery')}/>
-    </label>
-    <p className="mt-2 text-sm">PDF uploads automatically generate up to three public previews without added watermarks for “Inside the book”. You can also add your own images. PNG, JPEG or WebP, up to 8 MB each.</p>
-    {previewNote && <p role="status" className="mt-2 font-bold text-navy">{previewNote}</p>}
-    <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-3">
-      {images.map((url,i)=><div className="rounded-xl bg-white p-2 text-center" key={url}>
-        {generated.includes(url) && <><input type="hidden" name="generatedImage" value={url}/><span className="text-xs font-bold text-teal-800">Auto preview</span></>}
-        <input name="galleryImage" type="hidden" value={url}/>
-        <img src={url} className="h-32 w-full object-contain" alt={'Preview '+(i+1)}/>
-        <button type="button" className="mt-2 text-sm font-bold text-red-800" disabled={busy||saving}
-          aria-label={'Remove preview '+(i+1)} onClick={()=>setImages(prev=>prev.filter(item=>item!==url))}>Remove</button>
-      </div>)}
-    </div>
-  </section>
-  <label className="col-span-full">Upload downloadable PDF<input className="admin-input" type="file" disabled={busy || saving} accept="application/pdf" onChange={e=>upload(e.currentTarget,'pdf')}/></label><input type="hidden" name="originalPdfPath" value={product?.pdfPath||''}/><input type="hidden" name="pdfPath" value={pdf}/><input type="hidden" name="coverUrl" value={cover}/><p className="col-span-full text-sm text-slate-500">{product?.pdfPath && pdf!==product.pdfPath ? 'Saving will replace the current PDF and delete the old file unless another product uses it.' : pdf?'PDF uploaded: '+pdf:'No PDF uploaded yet'} {cover?'· Cover uploaded':''}</p>{status&&<p role="status" className="col-span-full text-sm text-orange">{status}</p>}<label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><p className="text-sm text-slate-600">{product?.published?'This book is live. Saved edits will be visible immediately.':'Save as a draft, then publish from Product List.'}</p>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':product?.published?'Save changes':'Save draft'}</button></form>}
+  <label><input type="checkbox" name="featured" defaultChecked={product?.featured}/> Featured</label><p className="text-sm text-slate-600">{product?.published?'This book is live. Saved edits will be visible immediately.':'Save as a draft, then publish from Product List.'}</p>{error && <p role="alert" className="col-span-full rounded-xl bg-red-50 p-4 font-bold text-red-800">{error}</p>}<button disabled={busy || saving} className="btn col-span-full">{saving?'Saving…':busy?'Uploading…':product?.published?'Save changes':'Save draft'}</button></form>}

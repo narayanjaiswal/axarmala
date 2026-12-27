@@ -1,7 +1,6 @@
 import {HomeLearning} from '@/components/home-learning';
 import {ensureLanguages} from '@/lib/product-language';
 import {LearningStyles} from '@/components/learning-styles';
-import { FamilyBenefits } from '@/components/family-benefits';
 import { ParentInfo } from '@/components/parent-info';
 import Link from 'next/link';import { db } from '@/lib/db';import { ProductCard } from '@/components/product-card';import {hasPriceFor,pricesFor} from '@/lib/pricing';
 import {Star, TrendingUp, Library} from 'lucide-react';
@@ -61,7 +60,6 @@ export default async function Home({params,searchParams}:{
   }
   return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><img src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
 <div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/shop?kind=BOOKS`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/shop?kind=FREE`}>Try Free Worksheets</Link></div></div></div></section>
-<FamilyBenefits/>
 <LearningStyles country={country}/>
 
 <section className="section" aria-labelledby="picked">

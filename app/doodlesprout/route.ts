@@ -1,3 +1,4 @@
+import {benefits} from '@/lib/family-benefits';
 import {learningIntro} from '@/lib/learning-intro';
 import {resolveStoreCountry} from '@/lib/store-country';
 
@@ -6,6 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const home = '/' + encodeURIComponent(await resolveStoreCountry());
+  const symbols = {payment:"check", download:"save", print:"print", read:"eye"};
   return new Response(`<!doctype html>
 <html lang="en">
 <head>
@@ -117,7 +119,11 @@ export async function GET() {
     </div>
     <img src="/home-storybook.svg" alt="" width="420" height="320" loading="lazy">
   </section>
-  <footer class="studio-footer"><a href="${home}">Axarmala.com</a> · Little minds, big discoveries</footer>
+  <footer class="studio-footer">
+    <ul class="studio-benefits" aria-label="Shopping and reading with Axarmala">
+      ${benefits.map(({icon,title,text})=>`<li><span><svg class="icon" aria-hidden="true"><use href="#i-${symbols[icon]}"/></svg></span><div><strong>${title}</strong><p>${text}</p></div></li>`).join('')}
+    </ul>
+    <a href="${home}">Axarmala.com</a> · Little minds, big discoveries</footer>
   <div class="notice" role="status" id="notice" hidden></div>
 </div>
 <div id="printPages" aria-hidden="true"></div>

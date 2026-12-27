@@ -1,3 +1,4 @@
+import {HomeLearning} from '@/components/home-learning';
 import {ensureLanguages} from '@/lib/product-language';
 import {LearningStyles} from '@/components/learning-styles';
 import { FamilyBenefits } from '@/components/family-benefits';
@@ -101,4 +102,4 @@ export default async function Home({params,searchParams}:{
     {page<pages&&<Link className="btn-secondary" href={href(selected,page+1)}>Next →</Link>}
   </nav>}
 </section>
-<ParentInfo country={country}/><section className="section pb-20"><div className="rounded-[3rem] bg-navy p-12 text-center text-white"><h2 className="text-4xl font-black">Learning at home, made joyful! ✨</h2><p className="mx-auto mt-4 max-w-2xl text-lg text-blue-100">No shipping, no waiting. Pick your learning adventure, download the PDF and bring your child&apos;s curiosity to life.</p><Link href={`/${country}/shop`} className="mt-7 inline-block rounded-xl bg-lemon px-8 py-4 font-extrabold text-navy">Shop learning materials</Link></div></section></main>}
+<ParentInfo country={country}/><HomeLearning country={country}/></main>}

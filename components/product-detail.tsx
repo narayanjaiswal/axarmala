@@ -1,3 +1,4 @@
+import {bookSkills,skills} from '@/lib/book-skills';
 import {ensureLearning} from '@/lib/product-learning';
 import {discountPercent} from './discount-badge';
 import {digitalRate} from '@/lib/digital';
@@ -56,6 +57,9 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     }
     permanentRedirect(productPath(country,p) + (query.size ? '?' + query.toString() : ''));
   }
+  const selectedSkills=p.kind==='EBOOK'
+    ? bookSkills('learningInfo' in p ? p.learningInfo?.skills : null,p.name,p.description,p.subject)
+    : [];
   const gallery=readGallery(p.previewUrl);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
   const discount = discountPercent(price);
@@ -97,6 +101,16 @@ export default async function ProductDetail({params,searchParams,section}:Props 
             <p className="mt-2 whitespace-pre-line break-words text-lg leading-relaxed text-slate-700">{p.learningInfo.benefit}</p>
           </section>
         )}
+        {selectedSkills.length>0 && <section className="mt-6">
+          <h2 className="text-2xl font-bold text-navy">Skills Your Child Will Practise</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {skills.filter(skill=>selectedSkills.includes(skill.id)).map(skill=>
+              <li key={skill.id} className="rounded-2xl border border-sky-100 bg-sky-50 p-4">
+                <strong className="text-navy"><span aria-hidden="true">{skill.icon}</span> {skill.name}</strong>
+                <p className="mt-1 text-sm leading-6 text-slate-700">{skill.text}</p>
+              </li>)}
+          </ul>
+        </section>}
         <p className="mt-5 font-semibold">Digital product. No physical item will be shipped.</p>
         <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
           {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : (available || (p.pdfPath && rate)) ? <>

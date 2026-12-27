@@ -6,7 +6,8 @@ import {readAge} from '@/lib/pdf-age';
 import {productCopy,type Source} from '@/lib/product-copy';
 import {productSubjects} from '@/lib/product-subjects';
 
-type Product={learningInfo?:{benefit:string}|null;id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
+import {bookSkills,skills} from '@/lib/book-skills';
+type Product={learningInfo?:{benefit:string;skills?:string|null}|null;id:string;name:string;slug:string;description:string;kind:string;ageMin:number;ageMax:number;pages:number;subject:string;languageInfo?:{language:string}|null;previewUrl:string|null;pdfPath:string|null;coverUrl:string|null;published:boolean;featured:boolean};
 export function AdminProductForm({product}:{product?:Product}){const [saving,setSaving] = useState(false);
 const [error,setError] = useState('');
 async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -41,6 +42,11 @@ const [slug,setSlug]=useState(product?.slug || undefined);
 const [benefit,setBenefit]=useState<string|undefined>();
 const [description,setDescription]=useState(product?.description || undefined);
 const auto=source?productCopy(source,{kind,subject,ageRange,pages},name):null;
+const [chosen,setChosen]=useState<string[]|undefined>();
+const suggested=source
+  ? bookSkills(null,source.filename,source.title,source.topic,...source.samples,subject)
+  : bookSkills(null,name,description,subject);
+const checkedSkills=chosen ?? (product?.learningInfo?.skills!=null ? bookSkills(product.learningInfo.skills) : suggested);
 const [pageNote,setPageNote]=useState('');
 const [pdf,setPdf]=useState(product?.pdfPath||'');const [cover,setCover]=useState(product?.coverUrl||'');const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
 const [images,setImages]=useState(()=>readGallery(product?.previewUrl).images);
@@ -181,6 +187,20 @@ return <form onSubmit={submit} className="card grid gap-5 p-5 md:grid-cols-2">
     {auto && <button type="button" className="mt-2 font-bold underline" onClick={()=>setBenefit(undefined)}>Use PDF suggestion</button>}
     {auto && product?.learningInfo?.benefit && <button type="button" className="ml-4 font-bold underline" onClick={()=>setBenefit(product.learningInfo?.benefit)}>Restore saved text</button>}
   </div>
+  <fieldset className="col-span-full rounded-2xl border border-teal-200 p-4">
+    <legend className="px-2 font-bold text-navy">Skills Your Child Will Practise</legend>
+    <input type="hidden" name="skillsPresent" value="1"/>
+    <p className="mb-3 text-sm text-slate-600">Tick the skills this book covers. Only selected skills appear on the product page.</p>
+    <div className="grid gap-3 md:grid-cols-2">
+      {skills.map(skill=><label key={skill.id} className="flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3">
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-teal-700" name="skills" value={skill.id}
+          checked={checkedSkills.includes(skill.id)}
+          onChange={e=>setChosen(e.target.checked?[...checkedSkills,skill.id]:checkedSkills.filter(id=>id!==skill.id))}/>
+        <span><strong>{skill.icon} {skill.name}</strong><span className="block text-sm font-normal text-slate-600">{skill.text}</span></span>
+      </label>)}
+    </div>
+    <button type="button" className="mt-3 font-bold text-teal-800 underline" onClick={()=>setChosen(suggested)}>Use suggested skills</button>
+  </fieldset>
   <div className="min-w-0 rounded-2xl border border-sky-200 bg-sky-50 p-4">
     <label className="font-bold">Upload Cover Image
       <input className="admin-input mt-2 font-normal" accept="image/png,image/jpeg,image/webp" type="file"

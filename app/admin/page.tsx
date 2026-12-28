@@ -7,12 +7,20 @@ import {BundleBuilder} from './bundle-builder';
 import { productPath } from '@/lib/product-path';
 import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
-export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
+export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string;status?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind='EBOOK',status='UNPUBLISHED'}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
 await ensureLanguages();
     await ensureLearning();
 const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true,learningInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
 const productKind=bundles?'BUNDLE':tab==='products'&&(kind==='EBOOK'||kind==='BUNDLE')?kind:'';
-const listedProducts=productKind?products.filter(p=>p.kind===productKind):products;
+const publication=tab==='products' && (status==='PUBLISHED'||status==='UNPUBLISHED') ? status : '';
+const listedProducts=products.filter(p=>
+  (!productKind || p.kind===productKind) &&
+  (!publication || p.published===(publication==='PUBLISHED'))
+);
+const productFilters=[
+  {name:'kind',label:'Type',current:productKind,other:'status',keep:publication,options:[['EBOOK','E-Book'],['BUNDLE','Bundles Books']]},
+  {name:'status',label:'Status',current:publication,other:'kind',keep:productKind,options:[['PUBLISHED','Published'],['UNPUBLISHED','Unpublished']]},
+];
 const types={EBOOK:'E-book',WORKBOOK:'Workbook',WORKSHEET:'Worksheet',BUNDLE:'Bundled Books'};
 const fmt=await access(tab==='orders'?orders.flatMap(o=>o.items):[]);
 const history=[
@@ -26,24 +34,32 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
   <h1 className="text-3xl font-black text-navy">{tab==='overview'?'Dashboard':tab==='upload'?(editing?'Edit Product':'Upload Product'):bundles?'Bundled Books':tab==='products'?'Product List':tab==='pricing'?'Local pricing':tab==='digital'?'Digital Book pricing':tab==='countries'?'Allowed countries':'Orders'}</h1>
   {tab==='upload' && <Link href="/admin?tab=products" className="shrink-0 rounded-xl bg-sky-100 px-3 py-3 text-sm font-bold text-navy hover:bg-sky-200 focus-visible:outline-offset-2">Product List <span aria-hidden="true">→</span></Link>}
 </div>{tab==='digital'&&<DigitalPrices notice={notice}/>}{tab==='overview'&&<div className="grid gap-4 md:grid-cols-3"><div className="card p-7"><p>Products</p><p className="mt-2 text-4xl font-black text-navy">{products.length}</p></div><div className="card p-7"><p>Paid orders</p><p className="mt-2 text-4xl font-black text-navy">{paid.length}</p></div><div className="card p-7"><p>Enabled countries</p><p className="mt-2 text-4xl font-black text-navy">{countries.filter(c=>c.enabled).length}</p></div><p className="col-span-full text-sm text-slate-500">For revenue totals, see Orders, grouped by local currency; amounts in different currencies must not be added together.</p></div>}{tab==='upload'&&<AdminProductForm key={editing?.id||'new'} product={editing}/>}{(tab==='products'||bundles)&&<div className="space-y-4">
-  {tab==='products' && <form action="/admin" method="get" aria-label="Filter products by type" className="flex flex-wrap items-center gap-3">
-    <input type="hidden" name="tab" value="products"/>
-    {[['EBOOK','E-Book'],['BUNDLE','Bundles Books']].map(([value,label])=>{
-      const selected=productKind===value;
-      return <button key={value} type="submit" name="kind" value={selected?'':value}
-        aria-pressed={selected}
-        className={'rounded-xl border px-4 py-3 text-sm font-extrabold transition-colors focus-visible:outline-offset-4 '+(selected?'border-navy bg-navy text-white':'border-slate-200 bg-white text-navy hover:bg-sky-50')}>
-        {label}
-      </button>;
-    })}
-    {productKind && <Link href="/admin?tab=products" className="text-sm font-bold text-teal-800 underline underline-offset-4">Clear filter</Link>}
-  </form>}
+  {tab==='products' && <div className="flex flex-wrap items-end gap-4">
+    {productFilters.map(({name,label,current,other,keep,options})=>(
+      <form key={name} action="/admin" method="get" aria-label={'Filter products by '+label}>
+        <input type="hidden" name="tab" value="products"/>
+        <input type="hidden" name={other} value={keep || 'ALL'}/>
+        <p className="mb-1 text-sm font-bold text-slate-600">{label}</p>
+        <div className="flex flex-wrap gap-2">
+          {options.map(([value,title])=>{
+            const selected=current===value;
+            return <button key={value} type="submit" name={name} value={selected?'ALL':value}
+              aria-pressed={selected}
+              className={'rounded-xl border px-3 py-3 text-sm font-extrabold transition-colors focus-visible:outline-offset-4 '+(selected?'border-navy bg-navy text-white':'border-slate-200 bg-white text-navy hover:bg-sky-50')}>
+              {title}
+            </button>;
+          })}
+        </div>
+      </form>
+    ))}
+    {(productKind || publication) && <Link href="/admin?tab=products&kind=ALL&status=ALL" className="py-3 text-sm font-bold text-teal-800 underline underline-offset-4">Clear filters</Link>}
+  </div>}
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}
   {notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
   <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-4">Product</th><th scope="col" className="px-3">Subject</th><th className="pr-3">Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{listedProducts.length===0 && <tr><td colSpan={5} className="p-6 text-center text-slate-600">{productKind==='BUNDLE'?'No bundles found.':productKind==='EBOOK'?'No e-books found.':'No products found.'}</td></tr>}{listedProducts.map(p=><tr className="border-t" key={p.id}><td className="p-4 font-bold">{p.name}{bundles&&<small className="block font-normal">{p.pages} pages · {p.prices.length} country prices</small>}</td>
     <td className="min-w-[9rem] px-3 py-4 text-slate-700">{p.subject.trim() || 'Not set'}</td>
-    <td className="pr-3">{p.kind}</td><td>{p.published?'Published':'Draft'}</td><td className="p-3">
+    <td className="pr-3">{p.kind}</td><td>{p.published?'Published':'Unpublished'}</td><td className="p-3">
     <div className="flex min-w-[12rem] flex-wrap items-center gap-2 font-bold">
       <Link className="rounded-lg bg-slate-100 px-3 py-2" href={'/admin?tab=upload&edit='+p.id}>Edit</Link>
       <Link className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900" prefetch={false}

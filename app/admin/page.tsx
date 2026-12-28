@@ -1,3 +1,4 @@
+import {productSubjects} from '@/lib/product-subjects';
 import {access} from '@/lib/digital';import {labels} from '@/lib/formats';
 import {DigitalPrices} from './digital-prices';
 import {ensureLearning} from '@/lib/product-learning';
@@ -7,15 +8,21 @@ import {BundleBuilder} from './bundle-builder';
 import { productPath } from '@/lib/product-path';
 import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
-export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string;status?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind='EBOOK',status='UNPUBLISHED'}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
+export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string;status?:string;subject?:string;q?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind='EBOOK',status='UNPUBLISHED',subject:rawSubject,q:rawQuery}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
 await ensureLanguages();
     await ensureLearning();
 const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true,learningInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
 const productKind=bundles?'BUNDLE':tab==='products'&&(kind==='EBOOK'||kind==='BUNDLE')?kind:'';
 const publication=tab==='products' && (status==='PUBLISHED'||status==='UNPUBLISHED') ? status : '';
+const query=tab==='products' && typeof rawQuery==='string' ? rawQuery.trim().slice(0,150) : '';
+const subject=tab==='products' && typeof rawSubject==='string' ? rawSubject.trim() : '';
+const subjects=Array.from(new Set([...productSubjects,...products.map(p=>p.subject.trim()),subject].filter(Boolean)));
+const terms=query.toLowerCase().split(/\s+/).filter(Boolean);
 const listedProducts=products.filter(p=>
   (!productKind || p.kind===productKind) &&
-  (!publication || p.published===(publication==='PUBLISHED'))
+  (!publication || p.published===(publication==='PUBLISHED')) &&
+  (!subject || p.subject.trim()===subject) &&
+  (!terms.length || terms.every(term=>[p.name,p.slug,p.subject].join(' ').toLowerCase().includes(term)))
 );
 const productFilters=[
   {name:'kind',label:'Type',current:productKind,other:'status',keep:publication,options:[['EBOOK','E-Book'],['BUNDLE','Bundles Books']]},
@@ -38,6 +45,8 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
     {productFilters.map(({name,label,current,other,keep,options})=>(
       <form key={name} action="/admin" method="get" aria-label={'Filter products by '+label}>
         <input type="hidden" name="tab" value="products"/>
+        <input type="hidden" name="subject" value={subject}/>
+        <input type="hidden" name="q" value={query}/>
         <input type="hidden" name={other} value={keep || 'ALL'}/>
         <p className="mb-1 text-sm font-bold text-slate-600">{label}</p>
         <div className="flex flex-wrap gap-2">
@@ -52,12 +61,28 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
         </div>
       </form>
     ))}
-    {(productKind || publication) && <Link href="/admin?tab=products&kind=ALL&status=ALL" className="py-3 text-sm font-bold text-teal-800 underline underline-offset-4">Clear filters</Link>}
+    {(productKind || publication || query || subject) && <Link href="/admin?tab=products&kind=ALL&status=ALL" className="py-3 text-sm font-bold text-teal-800 underline underline-offset-4">Clear filters</Link>}
+    <form role="search" aria-label="Search products" action="/admin" method="get" key={JSON.stringify([subject,query])}
+      className="grid w-full min-w-0 items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+      <input type="hidden" name="tab" value="products"/>
+      <input type="hidden" name="kind" value={productKind || 'ALL'}/>
+      <input type="hidden" name="status" value={publication || 'ALL'}/>
+      <label className="min-w-0 text-sm font-bold text-navy">Subject
+        <select name="subject" defaultValue={subject} className="admin-input mt-1 min-h-12 w-full">
+          <option value="">All Subjects</option>
+          {subjects.map(value=><option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
+      <label className="min-w-0 text-sm font-bold text-navy">Search products
+        <input type="search" name="q" defaultValue={query} maxLength={150} placeholder="Title, URL slug or subject" className="admin-input mt-1 min-h-12 w-full"/>
+      </label>
+      <button type="submit" className="min-h-12 rounded-xl bg-navy px-6 font-bold text-white hover:bg-teal-800">Search</button>
+    </form>
   </div>}
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}
   {notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
-  <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-4">Product</th><th scope="col" className="px-3">Subject</th><th className="pr-3">Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{listedProducts.length===0 && <tr><td colSpan={5} className="p-6 text-center text-slate-600">{productKind==='BUNDLE'?'No bundles found.':productKind==='EBOOK'?'No e-books found.':'No products found.'}</td></tr>}{listedProducts.map(p=><tr className="border-t" key={p.id}><td className="p-4 font-bold">{p.name}{bundles&&<small className="block font-normal">{p.pages} pages · {p.prices.length} country prices</small>}</td>
+  <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-4">Product</th><th scope="col" className="px-3">Subject</th><th className="pr-3">Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{listedProducts.length===0 && <tr><td colSpan={5} className="p-6 text-center text-slate-600">{query || subject?'No products match these filters.':productKind==='BUNDLE'?'No bundles found.':productKind==='EBOOK'?'No e-books found.':'No products found.'}</td></tr>}{listedProducts.map(p=><tr className="border-t" key={p.id}><td className="p-4 font-bold">{p.name}{bundles&&<small className="block font-normal">{p.pages} pages · {p.prices.length} country prices</small>}</td>
     <td className="min-w-[9rem] px-3 py-4 text-slate-700">{p.subject.trim() || 'Not set'}</td>
     <td className="pr-3">{p.kind}</td><td>{p.published?'Published':'Unpublished'}</td><td className="p-3">
     <div className="flex min-w-[12rem] flex-wrap items-center gap-2 font-bold">
@@ -72,6 +97,8 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
       <form action={setPublication}>
         <input type="hidden" name="kind" value={productKind || 'ALL'}/>
         <input type="hidden" name="status" value={publication || 'ALL'}/>
+        <input type="hidden" name="subject" value={subject}/>
+        <input type="hidden" name="q" value={query}/>
         <input type="hidden" name="id" value={p.id}/>
         <input type="hidden" name="publication" value={p.published?'unpublish':'publish'}/>
         <button disabled={!p.published&&!p.pdfPath} className={'rounded-lg px-3 py-2 disabled:opacity-50 '+(p.published?'bg-rose-100 text-rose-900':'bg-teal-700 text-white')}>

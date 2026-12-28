@@ -7,7 +7,7 @@ import {BundleBuilder} from './bundle-builder';
 import { productPath } from '@/lib/product-path';
 import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
-export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
+export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind='EBOOK'}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
 await ensureLanguages();
     await ensureLearning();
 const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true,learningInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
@@ -30,13 +30,13 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
     <input type="hidden" name="tab" value="products"/>
     {[['EBOOK','E-Book'],['BUNDLE','Bundles Books']].map(([value,label])=>{
       const selected=productKind===value;
-      return <button key={value} type="submit" name="kind" value={selected?'':value}
+      return <button key={value} type="submit" name="kind" value={selected?'ALL':value}
         aria-pressed={selected}
         className={'rounded-xl border px-4 py-3 text-sm font-extrabold transition-colors focus-visible:outline-offset-4 '+(selected?'border-navy bg-navy text-white':'border-slate-200 bg-white text-navy hover:bg-sky-50')}>
         {label}
       </button>;
     })}
-    {productKind && <Link href="/admin?tab=products" className="text-sm font-bold text-teal-800 underline underline-offset-4">Clear filter</Link>}
+    {productKind && <Link href="/admin?tab=products&kind=ALL" className="text-sm font-bold text-teal-800 underline underline-offset-4">Clear filter</Link>}
   </form>}
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}

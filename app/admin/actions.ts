@@ -138,9 +138,14 @@ export async function savePrices(form: FormData) {
 
 export async function setPublication(form: FormData) {
   await requireAdmin();
+  const kind=str(form,'kind');
+  const status=str(form,'status');
+  const list='/admin?tab=products'
+    + (['EBOOK','BUNDLE','ALL'].includes(kind) ? '&kind='+kind : '')
+    + (['PUBLISHED','UNPUBLISHED','ALL'].includes(status) ? '&status='+status : '');
   const id=str(form,'id');
   const action=str(form,'publication');
-  if (!id || !['publish','unpublish'].includes(action)) redirect('/admin?tab=products&notice=failed');
+  if (!id || !['publish','unpublish'].includes(action)) redirect(list+'&notice=failed');
   const published=action==='publish';
   let notice='failed';
   try {
@@ -154,5 +159,5 @@ export async function setPublication(form: FormData) {
   }
   revalidatePath('/admin');
   revalidatePath('/[country]','layout');
-  redirect('/admin?tab=products&notice='+notice);
+  redirect(list+'&notice='+notice);
 }

@@ -70,6 +70,8 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
         : <button type="button" disabled title="Upload a PDF first" className="rounded-lg bg-slate-100 px-3 py-2 text-slate-500">View Document</button>)}
       <Link className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900" href={'/admin?tab=pricing&edit='+p.id}>Pricing</Link>
       <form action={setPublication}>
+        <input type="hidden" name="kind" value={productKind || 'ALL'}/>
+        <input type="hidden" name="status" value={publication || 'ALL'}/>
         <input type="hidden" name="id" value={p.id}/>
         <input type="hidden" name="publication" value={p.published?'unpublish':'publish'}/>
         <button disabled={!p.published&&!p.pdfPath} className={'rounded-lg px-3 py-2 disabled:opacity-50 '+(p.published?'bg-rose-100 text-rose-900':'bg-teal-700 text-white')}>

@@ -29,8 +29,15 @@ export default async function Home({params,searchParams}:{
     },
     orderBy:[{featured:'desc'},{createdAt:'desc'},{id:'asc'}]
   });
-  const trending=books.filter(b=>b._count.orderItems>0)
-    .sort((a,b)=>b._count.orderItems-a._count.orderItems).slice(0,3);
+  const weekly=books.filter(b=>b._count.orderItems>0)
+    .sort((a,b)=>b._count.orderItems-a._count.orderItems).slice(0,6);
+  const trending=[...weekly];
+  if(weekly.length<6){
+    const others=books.filter(book=>!weekly.includes(book));
+    // Leave up to three recommendations for the separate picks section.
+    const start=Math.min(3,Math.max(0,books.length-6));
+    trending.push(...others.slice(start,start+6-weekly.length));
+  }
   const picks=books.filter(book=>!trending.includes(book)).slice(0,3);
   if(picks.length<3) picks.push(...trending.slice(0,3-picks.length));
   const subjects=new Map<string,string>();
@@ -77,7 +84,11 @@ export default async function Home({params,searchParams}:{
       <TrendingUp aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-orange-100 p-2 text-orange-800" />Trending this week
     </h2>
     {trending.length?<>
-      <p className="mb-6 mt-2 text-slate-700">See which books families bought most often in the past seven days.</p>
+      <p className="mb-6 mt-2 text-slate-700">{weekly.length===0
+        ? 'While we wait for this week’s favourites, explore our recommendations.'
+        : weekly.length===trending.length
+          ? 'See which books families bought most often in the past seven days.'
+          : <>The first {weekly.length===1?'book was':''+weekly.length+' books were'} bought by families in the past seven days. The rest are our recommendations.</>}</p>
       {grid(trending)}
     </>:<p className="mt-3 text-slate-700">This week’s favourites haven’t emerged yet. <a className="font-bold text-teal-800 underline" href="#workbooks">Explore workbooks by subject</a></p>}
   </div>

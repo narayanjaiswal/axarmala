@@ -2,33 +2,40 @@ import Link from 'next/link';
 import { BookOpen, MessagesSquare, Plus, Sparkles } from 'lucide-react';
 
 export function ParentInfo({country}:{country:string}) {
+  const linkStyle='font-bold text-teal-800 underline underline-offset-2';
   const questions = [
-  ['How do I choose a book for my child?',
-    'Start with the age range on the book, then look through “Inside the book”. If your child can try the first activity with a little help, it’s a good place to start.'],
-  ['Will I receive a printed book?',
-    'Each book is a digital PDF. You can open it on a phone, tablet or computer. No physical book will be posted.'],
-  ['Where can I find my purchase?',
-    <>After payment, sign in with the email address you used at checkout and open <Link className="font-bold text-teal-800 underline" href="/account">My downloads</Link>.</>],
-  ['Can I print just one activity?',
-    'Yes. Open the PDF, choose Print and enter the page number you want. For free worksheets, select “Actual Size” (100%) to print at 18.5 cm × 25 cm.'],
-  ['Can we try an activity for free?',
-    <>Visit <Link className="font-bold text-teal-800 underline" href={`/${country}/shop?kind=FREE`}>Free Worksheets</Link> to find a printable activity you can try together.</>],
-] as const;
+    ['How do I choose a book for my child?',
+      'Start with the age range and subject. Look at the sample pages, where available, and check “Skills Your Child Will Practise”. Can your child try the first activity with a little help?'],
+    ['Can we try an activity for free?',
+      <>Yes. Choose a page from <Link className={linkStyle} href={`/${country}/shop?kind=FREE`}>Free Worksheets</Link>. If prompted, enter your email and the six-digit code we send you. Download a PDF or PNG without a password or payment.</>],
+    ['Which book format should I choose?',
+      <>Choose <strong>E-Book</strong> for a downloadable, printable PDF or <strong>Digital Book</strong> to read online. Choose <strong>E-Book + Digital Book</strong> for both. No printed book is shipped.</>],
+    ['Can I make a worksheet for my child?',
+      <>Use <Link className={linkStyle} href="/doodlesprout">DoodleSprout</Link> to choose letters, numbers or shapes for tracing. Preview the activity, then print it or save it as a PDF.</>],
+    ['How do I pay for a book?',
+      'Choose a format, then select Buy Now for one book or Add to cart to keep shopping. Stripe handles payment. Use the email address you want to use for your library.'],
+    ['Where do I find my books after payment?',
+      <>Once payment is confirmed, sign in with your checkout email and open <Link className={linkStyle} href="/account">My learning library</Link>. Choose Download PDF or Read Digital Book, depending on your purchase.</>],
+    ['Can I print just one page?',
+      'Yes. Open the PDF, select Print and enter the page number. For an 18.5 cm × 25 cm worksheet, choose Actual Size (100%) to keep the original dimensions.'],
+    ['What if my book is missing from my library?',
+      <>Check that you’re signed in with the email used at checkout. If payment was confirmed and the book is still missing, email <a className={linkStyle} href="mailto:care@axarmala.com">care@axarmala.com</a> with the book title and order reference.</>],
+  ] as const;
 
-  return <div className="section grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-    <section aria-labelledby="parent-faq" className="card p-5 sm:p-8">
+  return <div className="section grid items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
+    <section aria-labelledby="parent-faq" className="card min-w-0 p-5 sm:p-8">
       <div className="mb-4 flex items-center gap-3">
         <MessagesSquare className="shrink-0 text-teal-700" size={30} aria-hidden/>
         <h2 id="parent-faq" className="text-2xl font-black text-navy sm:text-3xl">Questions parents ask</h2>
       </div>
       <div className="divide-y divide-slate-200">
-        {questions.map(([question,answer],i)=>
-          <details key={question} open={i===0} className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-navy focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+        {questions.map(([question,answer])=>
+          <details key={question} open className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-bold text-navy focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
               {question}
               <Plus size={20} className="shrink-0 text-teal-700 group-open:rotate-45" aria-hidden/>
             </summary>
-            <p className="pb-4 leading-7 text-slate-700">{answer}</p>
+            <p className="pb-4 leading-6 text-slate-700 [overflow-wrap:anywhere]">{answer}</p>
           </details>)}
       </div>
     </section>
@@ -59,7 +66,7 @@ export function ParentInfo({country}:{country:string}) {
       <p className="mb-6 mt-3 leading-7">
         <strong>Try it together.</strong> Let your child choose a page. Do the first example together, then put down your pencil and ask, “How did you figure that out?” Let them teach you the next one.
       </p>
-      <Link className="mt-auto font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/shop?kind=BOOKS`}>Explore Activity Books →</Link>
+      <Link className="mt-6 font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/shop?kind=BOOKS`}>Explore Activity Books →</Link>
     </section>
   </div>;
 }

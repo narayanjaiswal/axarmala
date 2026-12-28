@@ -140,9 +140,15 @@ export async function setPublication(form: FormData) {
   await requireAdmin();
   const kind=str(form,'kind');
   const status=str(form,'status');
+  const filters=new URLSearchParams();
+  const subject=str(form,'subject');
+  const query=str(form,'q').slice(0,150);
+  if(subject) filters.set('subject',subject);
+  if(query) filters.set('q',query);
   const list='/admin?tab=products'
     + (['EBOOK','BUNDLE','ALL'].includes(kind) ? '&kind='+kind : '')
-    + (['PUBLISHED','UNPUBLISHED','ALL'].includes(status) ? '&status='+status : '');
+    + (['PUBLISHED','UNPUBLISHED','ALL'].includes(status) ? '&status='+status : '')
+    + (filters.toString() ? '&'+filters.toString() : '');
   const id=str(form,'id');
   const action=str(form,'publication');
   if (!id || !['publish','unpublish'].includes(action)) redirect(list+'&notice=failed');

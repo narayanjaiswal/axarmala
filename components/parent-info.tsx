@@ -22,8 +22,8 @@ export function ParentInfo({country}:{country:string}) {
         <h2 id="parent-faq" className="text-2xl font-black text-navy sm:text-3xl">Questions parents ask</h2>
       </div>
       <div className="divide-y divide-slate-200">
-        {questions.map(([question,answer],i)=>
-          <details key={question} open={i===0} className="group">
+        {questions.map(([question,answer])=>
+          <details key={question} open className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-bold text-navy focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
               {question}
               <Plus size={20} className="shrink-0 text-teal-700 group-open:rotate-45" aria-hidden/>

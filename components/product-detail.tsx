@@ -73,9 +73,16 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     },
     orderBy: [{ featured: 'desc' }, { name: 'asc' }],
   });
-  const recommendations = candidates
+  const rankedBooks = candidates
     .filter(book => book.pdfPath && (pickPrice(book.prices, country)?.amount ?? 0) > 0)
-    .sort((a, b) => b._count.orderItems - a._count.orderItems)
+    .sort((a, b) => b._count.orderItems - a._count.orderItems);
+  const recommendations = rankedBooks.slice(0, 3);
+  const ageMatches = rankedBooks.slice(3)
+    .filter(book => book.ageMin <= p.ageMax && book.ageMax >= p.ageMin)
+    .sort((a, b) =>
+      (Math.abs(a.ageMin - p.ageMin) + Math.abs(a.ageMax - p.ageMax)) -
+      (Math.abs(b.ageMin - p.ageMin) + Math.abs(b.ageMax - p.ageMax))
+    )
     .slice(0, 3);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
   const discount = discountPercent(price);
@@ -137,17 +144,20 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         </fieldset>
       </div>
     </article>
-    {recommendations.length > 0 && (
-      <section aria-labelledby="recommended-books" className="mt-12 border-t border-teal-100 pt-8">
-        <h2 id="recommended-books" className="mb-6 text-2xl font-bold text-navy sm:text-3xl">
-          Parents loved these books as well
+    {[
+      { id: 'recommended-books', title: 'Parents loved these books as well', books: recommendations },
+      { id: 'age-matched-books', title: 'More books for this age', books: ageMatches },
+    ].map(({ id, title, books }) => books.length > 0 && (
+      <section key={id} aria-labelledby={id} className="mt-12 border-t border-teal-100 pt-8">
+        <h2 id={id} className="mb-6 text-2xl font-bold text-navy sm:text-3xl">
+          {title}
         </h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {recommendations.map(book => (
+          {books.map(book => (
             <ProductCard key={book.id} product={book} country={country} />
           ))}
         </div>
       </section>
-    )}
+    ))}
   </main>;
 }

@@ -153,17 +153,26 @@ export async function setPublication(form: FormData) {
   const action=str(form,'publication');
   if (!id || !['publish','unpublish'].includes(action)) redirect(list+'&notice=failed');
   const published=action==='publish';
+  const pricing={
+    OR:[
+      {prices:{some:{enabled:true,amount:{gt:0}}}},
+      {kind:'WORKSHEET' as const,prices:{some:{enabled:true,amount:0}}}
+    ]
+  };
   let notice='failed';
   try {
     const result=await db.product.updateMany({
-      where:{id,published:!published,...(published?{AND:[{pdfPath:{not:null}},{pdfPath:{not:''}}]}:{})},
+      where:{id,published:!published,...(published?{...pricing,AND:[{pdfPath:{not:null}},{pdfPath:{not:''}}]}:{})},
       data:{published}
     });
     notice=result.count ? (published?'published':'unpublished') : 'changed';
+    if (published && !result.count && await db.product.findFirst({
+      where:{id,published:false,NOT:pricing},select:{id:true}
+    })) notice='price-required';
   } catch {
     notice='failed';
   }
   revalidatePath('/admin');
   revalidatePath('/[country]','layout');
-  redirect(list+'&notice='+notice);
+  redirect(list+'&notice='+notice+(notice==='price-required'?'&priceId='+encodeURIComponent(id):''));
 }

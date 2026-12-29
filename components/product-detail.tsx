@@ -16,7 +16,8 @@ import Link from 'next/link';
 import { ProductActions } from '@/components/product-actions';
 import { db } from '@/lib/db';
 import { ProductPrice } from '@/components/product-price';
-import { pickPrice, pricesFor } from '@/lib/pricing';
+import { ProductCard } from '@/components/product-card';
+import { hasPriceFor, pickPrice, pricesFor } from '@/lib/pricing';
 
 export type Props = {searchParams:Promise<Record<string,string|string[]|undefined>>;params:Promise<{country:string;slug:string}>};
 const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://axarmala.com';
@@ -61,6 +62,28 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     ? bookSkills('learningInfo' in p ? p.learningInfo?.skills : null,p.name,p.description,p.subject)
     : [];
   const gallery=readGallery(p.previewUrl);
+  const candidates = p.kind === 'WORKSHEET' ? [] : await db.product.findMany({
+    where: {
+      published: true, kind: { in: ['EBOOK', 'WORKBOOK'] },
+      id: { not: p.id }, pdfPath: { not: null }, ...hasPriceFor(country),
+    },
+    include: {
+      ...pricesFor(country),
+      _count: { select: { orderItems: { where: { amount: { gt: 0 }, order: { status: 'PAID' } } } } },
+    },
+    orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+  });
+  const rankedBooks = candidates
+    .filter(book => book.pdfPath && (pickPrice(book.prices, country)?.amount ?? 0) > 0)
+    .sort((a, b) => b._count.orderItems - a._count.orderItems);
+  const recommendations = rankedBooks.slice(0, 3);
+  const ageMatches = rankedBooks.slice(3)
+    .filter(book => book.ageMin <= p.ageMax && book.ageMax >= p.ageMin)
+    .sort((a, b) =>
+      (Math.abs(a.ageMin - p.ageMin) + Math.abs(a.ageMax - p.ageMax)) -
+      (Math.abs(b.ageMin - p.ageMin) + Math.abs(b.ageMax - p.ageMax))
+    )
+    .slice(0, 3);
   const rate=p.kind==='WORKSHEET'?undefined:await digitalRate(country);
   const discount = discountPercent(price);
   const available = !!p.pdfPath && !!price && price.amount > 0;
@@ -121,5 +144,20 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         </fieldset>
       </div>
     </article>
+    {[
+      { id: 'recommended-books', title: 'Parents loved these books as well', books: recommendations },
+      { id: 'age-matched-books', title: 'More books for this age', books: ageMatches },
+    ].map(({ id, title, books }) => books.length > 0 && (
+      <section key={id} aria-labelledby={id} className="mt-12 border-t border-teal-100 pt-8">
+        <h2 id={id} className="mb-6 text-2xl font-bold text-navy sm:text-3xl">
+          {title}
+        </h2>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {books.map(book => (
+            <ProductCard key={book.id} product={book} country={country} />
+          ))}
+        </div>
+      </section>
+    ))}
   </main>;
 }

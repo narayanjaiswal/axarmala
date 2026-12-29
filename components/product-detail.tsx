@@ -140,7 +140,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     {recommendations.length > 0 && (
       <section aria-labelledby="recommended-books" className="mt-12 border-t border-teal-100 pt-8">
         <h2 id="recommended-books" className="mb-6 text-2xl font-bold text-navy sm:text-3xl">
-          Parents loved these book as well
+          Parents loved these books as well
         </h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {recommendations.map(book => (

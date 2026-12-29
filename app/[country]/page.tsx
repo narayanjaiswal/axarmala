@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import { Suspense } from 'react';
 import { FamilyBenefits } from '@/components/family-benefits';
 import {HomeLearning} from '@/components/home-learning';
 import {ensureLanguages} from '@/lib/product-language';
@@ -17,12 +19,29 @@ export default async function Home({params,searchParams}:{
   searchParams:Promise<{subject?:string;page?:string}>;
 }){
   const {country}=await params;
+  return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><Image fill priority sizes="100vw" src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
+<div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/shop?kind=BOOKS`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/shop?kind=FREE`}>Try Free Worksheets</Link></div></div></div></section>
+<FamilyBenefits/>
+<LearningStyles country={country}/>
+
+<Suspense fallback={<div className="section min-h-screen" role="status">Loading books…</div>}>
+  <Catalogue country={country} searchParams={searchParams}/>
+</Suspense>
+<ParentInfo country={country}/><HomeLearning country={country}/></main>}
+
+
+async function Catalogue({country, searchParams}:{
+  country:string;
+  searchParams:Promise<{subject?:string;page?:string}>;
+}){
   const search=await searchParams;
   const since=new Date(Date.now()-7*24*60*60*1000);
   await ensureLanguages();
   const books=await db.product.findMany({
     where:{published:true,kind:{in:['EBOOK','WORKBOOK']},...hasPriceFor(country)},
-    include:{
+    select:{
+      id:true, slug:true, name:true, kind:true, subject:true, description:true,
+      ageMin:true, ageMax:true, pages:true, coverUrl:true, pdfPath:true,
       ...pricesFor(country),
       languageInfo:{select:{language:true}},
       _count:{select:{orderItems:{where:{amount:{gt:0},order:{status:'PAID',paidAt:{gte:since}}}}}}
@@ -66,11 +85,7 @@ export default async function Home({params,searchParams}:{
       {items.map(book=><ProductCard key={book.id} product={book} country={country}/>)}
     </div>;
   }
-  return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><img src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
-<div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/shop?kind=BOOKS`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/shop?kind=FREE`}>Try Free Worksheets</Link></div></div></div></section>
-<FamilyBenefits/>
-<LearningStyles country={country}/>
-
+  return <>
 <section className="section" aria-labelledby="picked">
   <h2 id="picked" className="flex items-center gap-3 text-3xl font-black text-navy md:text-4xl">
     <Star aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-amber-100 p-2 text-amber-700" />Picked for your kid
@@ -113,4 +128,5 @@ export default async function Home({params,searchParams}:{
     {page<pages&&<Link className="btn-secondary" href={href(selected,page+1)}>Next →</Link>}
   </nav>}
 </section>
-<ParentInfo country={country}/><HomeLearning country={country}/></main>}
+  </>;
+}

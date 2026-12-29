@@ -8,7 +8,7 @@ import {BundleBuilder} from './bundle-builder';
 import { productPath } from '@/lib/product-path';
 import {resolveStoreCountry} from '@/lib/store-country';
 import Link from 'next/link';import {redirect} from 'next/navigation';import {getUser} from '@/lib/auth';import {db} from '@/lib/db';import {money} from '@/lib/countries';import {BookPrices} from './book-prices';import {saveCountry,setPublication} from './actions';import {AdminProductForm} from '@/components/admin-product-form';import {Logout} from '@/components/logout';
-export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string;status?:string;subject?:string;q?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,kind='EBOOK',status='UNPUBLISHED',subject:rawSubject,q:rawQuery}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
+export default async function Admin({searchParams}:{searchParams:Promise<{tab?:string;edit?:string;notice?:string;kind?:string;status?:string;subject?:string;q?:string;priceId?:string}>}){const user=await getUser();if(!user?.isAdmin)redirect('/login');const {tab:section='overview',edit,notice,priceId,kind='EBOOK',status='UNPUBLISHED',subject:rawSubject,q:rawQuery}=await searchParams;const tab=section==='products'&&edit?'upload':section;const bundles=tab==='bundles';const country=bundles||tab==='products'?await resolveStoreCountry():'';
 await ensureLanguages();
     await ensureLearning();
 const [countries,products,orders]=await Promise.all([db.country.findMany({orderBy:{name:'asc'}}),db.product.findMany({include:{prices:true,languageInfo:true,learningInfo:true},orderBy:{createdAt:'desc'}}),db.order.findMany({include:{items:{include:{product:{select:{kind:true}}}}},orderBy:{createdAt:'desc'},take:100})]);const downloads=tab==='orders'?await recentDownloads().catch(()=>null):[];
@@ -18,6 +18,10 @@ const query=tab==='products' && typeof rawQuery==='string' ? rawQuery.trim().sli
 const subject=tab==='products' && typeof rawSubject==='string' ? rawSubject.trim() : '';
 const subjects=Array.from(new Set([...productSubjects,...products.map(p=>p.subject.trim()),subject].filter(Boolean)));
 const terms=query.toLowerCase().split(/\s+/).filter(Boolean);
+const missingPrice=notice==='price-required' ? products.find(p=>p.id===priceId) : undefined;
+const needsPrice=(p:(typeof products)[number])=>!p.published && !p.prices.some(price=>
+  price.enabled && (price.amount>0 || (p.kind==='WORKSHEET' && price.amount===0))
+);
 const listedProducts=products.filter(p=>
   (!productKind || p.kind===productKind) &&
   (!publication || p.published===(publication==='PUBLISHED')) &&
@@ -81,7 +85,10 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
   </div>}
   {bundles && <BundleBuilder books={products.filter(p=>p.published && p.pdfPath?.startsWith('blob:pdf/') && (p.kind==='EBOOK'||p.kind==='WORKBOOK')).map(({id,name,subject,ageMin,ageMax,pages})=>({id,name,subject,ageMin,ageMax,pages}))}/>}
   {bundles && <h2 className="text-xl font-black">Your bundles</h2>}
-  {notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
+  {missingPrice ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
+    Cannot publish <strong>{missingPrice.name}</strong> without an enabled price.{' '}
+    <Link className="font-bold underline underline-offset-2" href={'/admin?tab=pricing&edit='+encodeURIComponent(missingPrice.id)}>Set Pricing</Link>
+  </p> : notice && <p role="status" className="card p-4 font-semibold">{notice==='prices-saved'?'Prices saved.':notice==='unchanged'?'No price changes to save.':notice==='pdf-cleanup'?'New PDF saved. The previous file could not be deleted. Check storage logs.':notice==='published'?'Product published.':notice==='unpublished'?'Product moved to drafts.':notice==='changed'?'Check the current status and PDF before trying again.':'Could not update publication. Please try again.'}</p>}
   <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-4">Product</th><th scope="col" className="px-3">Subject</th><th className="pr-3">Type</th><th>Status</th><th>Actions</th></tr></thead><tbody>{listedProducts.length===0 && <tr><td colSpan={5} className="p-6 text-center text-slate-600">{query || subject?'No products match these filters.':productKind==='BUNDLE'?'No bundles found.':productKind==='EBOOK'?'No e-books found.':'No products found.'}</td></tr>}{listedProducts.map(p=><tr className="border-t" key={p.id}><td className="p-4 font-bold">{p.name}{bundles&&<small className="block font-normal">{p.pages} pages · {p.prices.length} country prices</small>}</td>
     <td className="min-w-[9rem] px-3 py-4 text-slate-700">{p.subject.trim() || 'Not set'}</td>
     <td className="pr-3">{p.kind}</td><td>{p.published?'Published':'Unpublished'}</td><td className="p-3">
@@ -101,11 +108,15 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
         <input type="hidden" name="q" value={query}/>
         <input type="hidden" name="id" value={p.id}/>
         <input type="hidden" name="publication" value={p.published?'unpublish':'publish'}/>
-        <button disabled={!p.published&&!p.pdfPath} className={'rounded-lg px-3 py-2 disabled:opacity-50 '+(p.published?'bg-rose-100 text-rose-900':'bg-teal-700 text-white')}>
+        <button disabled={(!p.published&&!p.pdfPath)||needsPrice(p)} className={'rounded-lg px-3 py-2 disabled:opacity-50 '+(p.published?'bg-rose-100 text-rose-900':'bg-teal-700 text-white')}>
           {p.published?'Unpublish':'Publish'}
         </button>
       </form>
     </div>
+    {needsPrice(p)&&<p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+      {p.kind==='WORKSHEET'?'Enable a price before publishing.':'Set and enable a price above zero before publishing.'}{' '}
+      <Link className="font-bold underline underline-offset-2" href={'/admin?tab=pricing&edit='+encodeURIComponent(p.id)}>Set Pricing</Link>
+    </p>}
     {!p.published&&!p.pdfPath&&<p className="mt-2 text-xs">Add a PDF in Edit to publish.</p>}
   </td></tr>)}</tbody></table></div></div>}{tab==='pricing'&&<div className="space-y-6">
   <p className="text-slate-600">Enter local prices, such as 4.99 AUD or 149 INR. Leave new prices blank to keep the existing fallback. Save each book separately.</p>

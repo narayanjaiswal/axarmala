@@ -1,11 +1,16 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { activities, subjects } from '@/lib/learning-activities';
 import Link from 'next/link';
 import { skills } from '@/lib/book-skills';
 
-export const metadata = {
+const pageMetadata = {
   title: 'Little Activities. Big Learning Benefits | Axarmala',
   description: 'Explore 10 Axarmala subjects and see how children practise memory, reasoning, creativity and empathy through activities you can try together.',
 };
+
+export async function generateMetadata({params}:{params:Promise<{country:string}>}) {
+  return { ...pageMetadata, alternates: await storefrontAlternates((await params).country, '/learning-benefits') };
+}
 
 export default async function LearningBenefits({params}:{params:Promise<{country:string}>}) {
   const {country}=await params;

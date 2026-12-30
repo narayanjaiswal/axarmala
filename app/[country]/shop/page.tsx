@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import {HomeLearning} from '@/components/home-learning';
 import {productSubjects} from '@/lib/product-subjects';
 import {CollectionIntro} from '@/components/collection-intro';
@@ -10,6 +11,18 @@ import { pickPrice, pricesFor } from '@/lib/pricing';
 import {ProductCard} from '@/components/product-card';import {searchProducts} from '@/lib/search';
 const formatOrder = { EBOOK: 0, WORKBOOK: 1, BUNDLE: 2, WORKSHEET: 3 };
 const KIND_LABEL:Record<string,string>={EBOOK:'E-books',WORKSHEET:'Worksheets',WORKBOOK:'Workbooks',BUNDLE:'Bundled Books',BOOKS:'Activity Books',FREE:'Free Worksheets'};
+export async function generateMetadata({params, searchParams}: {
+  params: Promise<{country:string}>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
+  if (query.q || query.subject || query.language || query.page || query.preview) return {};
+  const kind = query.kind;
+  if (kind && (typeof kind !== 'string' || !['BOOKS', 'BUNDLE', 'FREE'].includes(kind))) return {};
+  const path = kind ? '/shop?kind=' + kind : '/shop';
+  return { alternates: await storefrontAlternates((await params).country, path) };
+}
+
 export default async function Shop({params,searchParams}:{params:Promise<{country:string}>,searchParams:Promise<{kind?:string;q?:string;subject?:string;language?:string}>}){const {country}=await params;const {kind,q,subject='',language=''}=await searchParams;
 const query=typeof q==='string'?q.trim().slice(0,100):'';
 const filters=await storeFilters(country);

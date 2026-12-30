@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { FamilyBenefits } from '@/components/family-benefits';
 import {HomeLearning} from '@/components/home-learning';
 import {ensureLanguages} from '@/lib/product-language';
@@ -11,6 +12,15 @@ const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)
   .replace(/^(french|hindi|english)(?: language)?$/, '$1 language')
   .replace(/^(math|mathematics)$/, 'maths');
 import {productSubjects as pinned} from '@/lib/product-subjects';
+
+export async function generateMetadata({params, searchParams}: {
+  params: Promise<{country:string}>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
+  if (query.q || query.subject || query.language || query.page || query.preview) return {};
+  return { alternates: await storefrontAlternates((await params).country) };
+}
 
 export default async function Home({params,searchParams}:{
   params:Promise<{country:string}>;

@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { posts } from '../posts';
@@ -9,8 +10,10 @@ function article(slug:string){
   return post;
 }
 export async function generateMetadata({params}:Props){
-  const post=article((await params).slug);
-  return {title:post.title,description:post.intro,openGraph:{type:'article',title:post.title,description:post.intro}};
+  const {country,slug}=await params;
+  const post=article(slug);
+  const alternates=await storefrontAlternates(country, '/blog/' + encodeURIComponent(slug));
+  return {alternates,title:post.title,description:post.intro,openGraph:{type:'article',title:post.title,description:post.intro}};
 }
 export default async function Article({params}:Props){
   const {country,slug}=await params;

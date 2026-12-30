@@ -1,13 +1,18 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { activities, subjects } from '@/lib/learning-activities';
 import { skills } from '@/lib/book-skills';
 import Link from 'next/link';
 import { BookOpen, Layers, PencilLine, Sprout } from 'lucide-react';
 import { HomeLearning } from '@/components/home-learning';
 
-export const metadata = {
+const pageMetadata = {
   title: 'About Us | Axarmala',
   description: 'Discover the meaning of Axarmala and explore eight skills children can practise through activity books, with simple ideas for families across ten subjects.',
 };
+
+export async function generateMetadata({params}:{params:Promise<{country:string}>}) {
+  return { ...pageMetadata, alternates: await storefrontAlternates((await params).country, '/about-us') };
+}
 
 export default async function AboutUs({params}:{params:Promise<{country:string}>}) {
   const {country}=await params;

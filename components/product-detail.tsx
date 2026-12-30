@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { Heart, BookOpen } from 'lucide-react';
 import {bookSkills,skills} from '@/lib/book-skills';
 import {ensureLearning} from '@/lib/product-learning';
@@ -41,9 +42,9 @@ const details = cache(async (country:string,slug:string,preview:boolean) => {
 export async function generateMetadata({params,searchParams}:Props) {
   const {country,slug} = await params;
   const {title,description,url,image,p} = await details(country,slug,(await searchParams).preview==='1');
-  if(!p.published) return {title:'Draft preview',robots:{index:false,follow:false}};
+  if(!p.published || (await searchParams).preview==='1') return {title:'Draft preview',robots:{index:false,follow:false}};
   const images = image ? [{url:image,alt:p.name+' cover'}] : [];
-  return {title,description,alternates:{canonical:url},
+  return {title,description,alternates:await storefrontAlternates(country, '/' + productSection(p.kind) + '/' + encodeURIComponent(p.slug)),
     openGraph:{title,description,url,images,siteName:'Axarmala'},
     twitter:{card:'summary_large_image' as const,title,description,images}};
 }

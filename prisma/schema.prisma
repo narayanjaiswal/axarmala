@@ -147,3 +147,13 @@ model ProductLearning {
   skills String?
   product Product @relation(fields:[productId], references:[id], onDelete:Cascade)
 }
+
+model PaymentReceipt {
+  orderId String @id
+  sentAt DateTime @default(now())
+}
+
+model CheckoutCancellation {
+  orderId String @id
+  sentAt DateTime?
+}

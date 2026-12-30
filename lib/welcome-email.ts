@@ -1,3 +1,4 @@
+import { emailHeader } from './email-header';
 function escapeHtml(value: string) {
   return value.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
@@ -20,10 +21,8 @@ export function welcomeEmail(link: URL, year: number, worksheet=false) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fff8eb">
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:560px;border-radius:22px;font-family:Arial,sans-serif;color:#172e5c">
-<tr><td align="center" style="padding:26px 18px 20px">
-<a href="${site}/"><img src="${site}/axarmala-email.png" alt="Axarmala.com" width="224" style="display:block;width:224px;max-width:100%;height:auto;border:0"></a>
-</td></tr>
-<tr><td align="center" style="padding:6px 24px 28px">
+${emailHeader(site)}
+<tr><td align="center" style="padding:26px 24px 28px">
 <h1 style="font-size:28px;line-height:34px;margin:0 0 14px;color:#102b66">${worksheet?'Welcome to Axarmala!':'Your books are ready!'}</h1>
 <p style="font-size:16px;line-height:25px;margin:0 0 22px">${intro}</p>
 <table role="presentation" cellspacing="0" cellpadding="0" align="center"><tr><td bgcolor="#ba420d" style="border-radius:28px;mso-padding-alt:15px 26px">

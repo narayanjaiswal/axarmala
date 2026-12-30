@@ -1,3 +1,5 @@
+import { notifyCancellation } from '@/lib/checkout-cancellation';
+import { confirmPayment } from '@/lib/payment-confirmation';
 import { z } from 'zod';
 import { pendingPassword, welcome } from '@/lib/guest-account';
 import { NextRequest,NextResponse } from 'next/server';import Stripe from 'stripe';import {stripe} from '@/lib/stripe';import {db} from '@/lib/db';
@@ -23,11 +25,19 @@ if(event.type==='checkout.session.completed'||event.type==='checkout.session.asy
         if(!user) user = await tx.user.create({data:{email,passwordHash:pendingPassword(id)}});
         await tx.order.update({where:{id},data:{userId:user.id,email}});
       });
-      if(guest) await welcome(id);
+      const emails = await Promise.allSettled([confirmPayment(id), guest ? welcome(id) : Promise.resolve()]);
+      if (emails.some(result => result.status === 'rejected')) throw new Error('Email delivery failed');
     } catch {
-      console.error('Payment fulfilment or welcome email failed',id);
+      console.error('Payment fulfilment or email failed',id);
       return new NextResponse('Retry fulfilment',{status:500});
     }
+  }
+}
+if (event.type === 'checkout.session.expired') {
+  try {
+    await notifyCancellation(event.data.object as Stripe.Checkout.Session);
+  } catch {
+    return new NextResponse('Retry cancellation notice', {status: 500});
   }
 }
 if(event.type==='checkout.session.async_payment_failed'){const session=event.data.object as Stripe.Checkout.Session;await db.order.updateMany({where:{stripeSessionId:session.id,status:'PENDING'},data:{status:'FAILED'}})}if(event.type==='charge.refunded'){const charge=event.data.object as Stripe.Charge;await db.order.updateMany({where:{stripePaymentIntentId:typeof charge.payment_intent==='string'?charge.payment_intent:'none',status:'PAID'},data:{status:'REFUNDED'}})}return NextResponse.json({received:true})}

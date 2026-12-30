@@ -1,3 +1,4 @@
+import { cancelUrl } from '@/lib/checkout-cancellation';
 import {baseId,formatOf,labels,quote,validKey} from '@/lib/formats';
 import {digitalRate,ensureDigital} from '@/lib/digital';
 import { productPath } from '@/lib/product-path';
@@ -21,6 +22,6 @@ const cancelPath = data.source === 'product' && items.length === 1
   : '/'+country.code+'/cart';
 const session=await stripe().checkout.sessions.create({ui_mode:'hosted',mode:'payment',...(user ? {customer_email:user.email} : {
   custom_text:{submit:{message:'After payment, we will use your email to create or find your Axarmala account for your learning library.'}}
-}),client_reference_id:order.id,metadata:{orderId:order.id,country:country.code,guest:user?'no':'yes'},line_items:items.map(({product:p,price})=>({quantity:1,price_data:{currency,unit_amount:price.amount,product_data:{name:p.name,description:`${labels[formats.get(p.id)!]} · Ages ${p.ageMin}–${p.ageMax}`}}})),success_url:`${site}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,cancel_url:site+cancelPath},{idempotencyKey:"checkout-"+order.id});
+}),client_reference_id:order.id,metadata:{orderId:order.id,country:country.code,guest:user?'no':'yes'},line_items:items.map(({product:p,price})=>({quantity:1,price_data:{currency,unit_amount:price.amount,product_data:{name:p.name,description:`${labels[formats.get(p.id)!]} · Ages ${p.ageMin}–${p.ageMax}`}}})),success_url:`${site}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,cancel_url:cancelUrl(site,order.id,cancelPath)},{idempotencyKey:"checkout-"+order.id});
 if(!session.url)throw new Error("Stripe did not return a checkout URL");
 await db.order.update({where:{id:order.id},data:{stripeSessionId:session.id}});return NextResponse.json({url:session.url})}catch(error){await db.order.update({where:{id:order.id},data:{status:'FAILED'}});throw error}}catch(e){console.error('checkout',e);return NextResponse.json({error:e instanceof z.ZodError?'Invalid checkout information':'Unable to start checkout'},{status:400})}}

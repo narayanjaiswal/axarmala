@@ -1,3 +1,4 @@
+import { emailHeader } from './email-header';
 import { createHash } from 'node:crypto';
 import { db } from '@/lib/db';
 import { labels, type Format } from './formats';
@@ -37,16 +38,32 @@ export async function confirmPayment(id: string) {
   const total = 'Total paid — ' + amount(order.total);
   const note = 'Sign in with your checkout email to access your books. If you’re new to Axarmala, use the link in your welcome email to set up your account.';
   const sender = { name: 'Axarmala', email: 'care@axarmala.com' };
-  const htmlContent = `<div style="font:16px/1.6 Arial,sans-serif;color:#17324d;max-width:560px;margin:auto;padding:24px">
-    <img src="${escapeHtml(account.origin)}/axarmala-logo-hd.webp" width="170" alt="Axarmala.com">
-    <h1 style="color:#08766b;font-size:24px">Payment confirmed</h1>
-    <p>Thank you for your purchase! Your books are ready.</p>
-    <p>${escapeHtml(reference)}</p>
-    <ul>${items.map(line => '<li>' + escapeHtml(line) + '</li>').join('')}</ul>
-    <p><strong>${escapeHtml(total)}</strong></p><p>${note}</p>
-    <a href="${escapeHtml(account.href)}" style="display:inline-block;background:#08766b;color:white;padding:12px 18px;border-radius:12px">Open my library</a>
-    <p>Questions? <a href="mailto:care@axarmala.com">care@axarmala.com</a></p>
-  </div>`;
+  const htmlContent = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment confirmed</title></head>
+<body style="margin:0;background:#fff8eb">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fff8eb">
+<tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:560px;border-radius:22px;font:16px/1.6 Arial,sans-serif;color:#172e5c">
+${emailHeader(escapeHtml(account.origin))}
+<tr><td align="center" style="padding:26px 24px 14px">
+  <h1 style="font-size:28px;line-height:34px;margin:0 0 10px;color:#102b66">Payment confirmed</h1>
+  Thank you for your purchase! Your books are ready.
+</td></tr>
+<tr><td style="padding:0 22px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#f1faf8" style="border-radius:14px;color:#172e5c">
+    <tr><td style="padding:16px 16px 8px;font-size:14px;overflow-wrap:anywhere">${escapeHtml(reference)}</td></tr>
+    ${items.map(line => '<tr><td style="padding:8px 16px;overflow-wrap:anywhere">' + escapeHtml(line) + '</td></tr>').join('')}
+    <tr><td style="padding:14px 16px;border-top:1px solid #b9e1da;font-size:19px;color:#08675f"><strong>${escapeHtml(total)}</strong></td></tr>
+  </table>
+</td></tr>
+<tr><td align="center" style="padding:20px 24px 28px">
+  <p style="margin:0 0 20px">${note}</p>
+  <a href="${escapeHtml(account.href)}" style="display:inline-block;background:#ba420d;color:#fff;padding:15px 26px;border-radius:28px;font-weight:bold;text-decoration:none">Open my library</a>
+</td></tr>
+<tr><td align="center" bgcolor="#eaf7ff" style="padding:22px 18px;border-radius:0 0 22px 22px;font-size:14px">
+  Questions? <a href="mailto:care@axarmala.com" style="color:#114c88">care@axarmala.com</a>
+  <p style="margin:12px 0 0"><strong>Axarmala</strong> · Little minds. Big discoveries.</p>
+</td></tr></table></td></tr></table></body></html>`;
   // Concurrent Stripe events share one Brevo key, distinct from the welcome email.
   const hex = createHash('sha256').update('axarmala-receipt/' + id).digest('hex');
   const idempotencyKey = [hex.slice(0,8), hex.slice(8,12), '8'+hex.slice(13,16),

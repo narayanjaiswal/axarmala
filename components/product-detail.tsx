@@ -1,3 +1,4 @@
+import { Heart, BookOpen } from 'lucide-react';
 import {bookSkills,skills} from '@/lib/book-skills';
 import {ensureLearning} from '@/lib/product-learning';
 import {discountPercent} from './discount-badge';
@@ -145,11 +146,12 @@ export default async function ProductDetail({params,searchParams,section}:Props 
       </div>
     </article>
     {[
-      { id: 'recommended-books', title: 'Parents loved these books as well', books: recommendations },
-      { id: 'age-matched-books', title: 'More books for this age', books: ageMatches },
-    ].map(({ id, title, books }) => books.length > 0 && (
+      { id: 'recommended-books', title: 'Parents loved these books as well', books: recommendations, Icon: Heart, colour: 'bg-rose-100 text-rose-600' },
+      { id: 'age-matched-books', title: 'More books for this age', books: ageMatches, Icon: BookOpen, colour: 'bg-teal-100 text-teal-700' },
+    ].map(({ id, title, books, Icon, colour }) => books.length > 0 && (
       <section key={id} aria-labelledby={id} className="mt-12 border-t border-teal-100 pt-8">
-        <h2 id={id} className="mb-6 text-2xl font-bold text-navy sm:text-3xl">
+        <h2 id={id} className="mb-6 flex items-center gap-3 text-2xl font-bold text-navy sm:text-3xl">
+          <Icon aria-hidden="true" className={'h-11 w-11 shrink-0 rounded-2xl p-2 ' + colour} />
           {title}
         </h2>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

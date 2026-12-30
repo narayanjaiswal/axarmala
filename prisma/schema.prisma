@@ -152,3 +152,8 @@ model PaymentReceipt {
   orderId String @id
   sentAt DateTime @default(now())
 }
+
+model CheckoutCancellation {
+  orderId String @id
+  sentAt DateTime?
+}

@@ -15,7 +15,7 @@ Full-stack digital e-commerce website for parents of children aged **3–6**, bu
 2. Copy `.env.example` to `.env.local`. Fill every variable; use a random 32+ character `SESSION_SECRET`. NEVER put Stripe secrets or Supabase service role keys in git.
 3. Run `npm install`, `npx prisma generate`, `npx prisma db push`, then `npm run db:seed`. Set `ADMIN_EMAIL` and a 12+ character `ADMIN_PASSWORD` for the initial administrator before seeding. Remove `ADMIN_PASSWORD` from production configuration after initial seeding.
 4. Run `npm run dev`, visit `http://localhost:3000/au`, log in at `/login`, then open `/admin` to upload the Seasons book PDF, its cover image and publish it.
-5. In Stripe Dashboard, create webhook endpoint `https://YOUR_DOMAIN/api/webhook`, subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`. Enter its signing secret as `STRIPE_WEBHOOK_SECRET`.
+5. In Stripe Dashboard, create webhook endpoint `https://YOUR_DOMAIN/api/webhook`, subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`. Enter its signing secret as `STRIPE_WEBHOOK_SECRET`.
 6. Set `NEXT_PUBLIC_SITE_URL=https://axarmala.com` in production, deploy the repository to Vercel and configure your domain DNS. Set all other secrets as Vercel environment variables.
 7. Test **all** enabled currencies in Stripe test mode and confirm real webhook fulfillment before switching to live keys.
 
@@ -79,3 +79,6 @@ The optional `npm run db:seed` command still seeds sample store data and can
 create the initial administrator, but is no longer required for administrator
 sign-in. That command does not reset an existing account's password.
 Never put the real password in `.env.example` or GitHub commits.
+
+### Cancelled checkout
+Stripe's back button returns to a signed Axarmala URL which expires the open session and returns the shopper to the product or cart. The return handler attempts a Brevo notice immediately. Enable checkout.session.expired on the existing webhook for retry coverage. Only sessions with a recorded cancellation request qualify. Closing a tab, passive expiration, completed payments and missing email addresses do not generate notices.

@@ -51,7 +51,7 @@ export default async function Cart({params, searchParams}:{
         </strong>
         <Checkout country={country} ids={items.map(i=>i.id)} label={'Checkout · '+currency}/>
       </div>)}
-      <Link href={'/'+country+'/shop?kind=BOOKS'} className="mx-auto block w-fit max-w-full pt-4 text-center font-bold underline">Continue browsing books</Link>
+      <Link href={'/'+country+'/activity-books'} className="mx-auto block w-fit max-w-full pt-4 text-center font-bold underline">Continue browsing books</Link>
     </div>
   </main>;
 }

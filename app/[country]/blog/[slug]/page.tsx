@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { posts } from '../posts';
@@ -9,8 +10,10 @@ function article(slug:string){
   return post;
 }
 export async function generateMetadata({params}:Props){
-  const post=article((await params).slug);
-  return {title:post.title,description:post.intro,openGraph:{type:'article',title:post.title,description:post.intro}};
+  const {country,slug}=await params;
+  const post=article(slug);
+  const alternates=await storefrontAlternates(country, '/blog/' + encodeURIComponent(slug));
+  return {alternates,title:post.title,description:post.intro,openGraph:{type:'article',title:post.title,description:post.intro}};
 }
 export default async function Article({params}:Props){
   const {country,slug}=await params;
@@ -32,6 +35,6 @@ export default async function Article({params}:Props){
       </li>)}</ol>
       <aside className="card p-6"><h2 className="mb-2 text-xl font-bold text-teal-800">Try another round</h2>{post.extra}</aside>
     </article>
-    <div className="mt-8 flex flex-wrap gap-4"><Link href={base+'/blog'} className="btn-secondary">More activities</Link><Link href={base+'/shop?kind=BOOKS'} className="btn-secondary">Browse Activity Books</Link></div>
+    <div className="mt-8 flex flex-wrap gap-4"><Link href={base+'/blog'} className="btn-secondary">More activities</Link><Link href={base+'/activity-books'} className="btn-secondary">Browse Activity Books</Link></div>
   </main>;
 }

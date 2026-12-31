@@ -1,8 +1,13 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { posts } from './posts';
 
-export const metadata = {title:'Axarmala Blog | Learning activities for ages 3–6',description:'Try short animal games, alphabet hunts and counting activities with everyday things at home.'};
+const pageMetadata = {title:'Axarmala Blog | Learning activities for ages 3–6',description:'Try short animal games, alphabet hunts and counting activities with everyday things at home.'};
+
+export async function generateMetadata({params}:{params:Promise<{country:string}>}) {
+  return { ...pageMetadata, alternates: await storefrontAlternates((await params).country, '/blog') };
+}
 
 export default async function Blog({params}:{params:Promise<{country:string}>}) {
   const {country}=await params;

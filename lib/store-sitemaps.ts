@@ -39,8 +39,8 @@ export async function storeSitemap(group: Group) {
     urls.set('/doodlesprout', undefined);
     // These are the primary navigation destinations, not arbitrary filter permutations.
     for (const { code } of countries) {
-      for (const suffix of ['', '/shop?kind=BOOKS', '/shop?kind=BUNDLE', '/shop?kind=FREE',
-        '/about-us', '/learning-benefits']) urls.set('/' + code + suffix, undefined);
+      for (const suffix of ['', '/activity-books', '/bundled-books', '/free-worksheets',
+        '/learning-materials', '/about-us', '/learning-benefits']) urls.set('/' + code + suffix, undefined);
     }
   } else if (group === 'blog') {
     for (const { code } of countries) {

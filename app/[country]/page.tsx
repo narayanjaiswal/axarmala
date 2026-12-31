@@ -1,3 +1,4 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { Suspense } from 'react';
@@ -31,7 +32,7 @@ export async function generateMetadata({params}: {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical },
+    alternates: await storefrontAlternates(country),
     openGraph: {
       type: 'website', siteName: 'Axarmala.com', locale: 'en_' + country.toUpperCase(),
       url: canonical, title, description, images,
@@ -45,8 +46,13 @@ export default async function Home({params,searchParams}:{
   searchParams:Promise<{subject?:string;page?:string}>;
 }){
   const {country}=await params;
-  return <main><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><Image fill priority sizes="100vw" src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
-<div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/shop?kind=BOOKS`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/shop?kind=FREE`}>Try Free Worksheets</Link></div></div></div></section>
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://axarmala.com').origin;
+  const website = {
+    '@context':'https://schema.org', '@type':'WebSite', name:'Axarmala', url:origin + '/',
+    publisher:{'@type':'Organization',name:'Axarmala',url:origin + '/',logo:origin + '/axarmala-logo-hd.webp'},
+  };
+  return <main><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(website).replace(/</g,'\\u003c')}}/><section className="relative isolate overflow-hidden bg-[#eaf8ff]"><Image fill priority sizes="100vw" src="/storytime-adventures-banner.png" alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover object-[65%_center]"/><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#fffaf0]/95 via-[#fffaf0]/80 to-transparent md:via-[#fffaf0]/45"/><div className="section flex min-h-[550px] items-center py-16 md:min-h-[640px] md:py-24"><div className="w-full min-w-0 max-w-2xl"><span className="inline-flex rounded-full bg-white/90 px-5 py-2 text-sm font-bold text-orange shadow-sm">✨ Made for little learners, loved by parents</span><h1 className="mt-6 text-5xl font-black leading-tight text-navy md:text-7xl">Little Minds.<br/><span className="text-orange">Big Discoveries.</span></h1><p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-700">Find a book for your child’s age and interests. Print activities for pencil-and-paper practice or read together online.</p>
+<div className="mt-8 flex flex-wrap gap-3"><Link className="btn shadow-lg" href={`/${country}/activity-books`}>Shop Activity Books →</Link><Link className="btn-secondary bg-white/90" href={`/${country}/free-worksheets`}>Try Free Worksheets</Link></div></div></div></section>
 <FamilyBenefits/>
 <LearningStyles country={country}/>
 
@@ -117,7 +123,7 @@ async function Catalogue({country, searchParams}:{
     <Star aria-hidden className="h-11 w-11 shrink-0 rounded-2xl bg-amber-100 p-2 text-amber-700" />Picked for your kid
   </h2>
   <p className="mb-6 mt-2 text-slate-600">Our picks for your next activity together. Check the age range and peek inside before you choose.</p>
-  {picks.length?grid(picks):<Link className="btn" href={`/${country}/shop?kind=FREE`}>Try a free worksheet</Link>}
+  {picks.length?grid(picks):<Link className="btn" href={`/${country}/free-worksheets`}>Try a free worksheet</Link>}
 </section>
 <section className="bg-gradient-to-br from-orange-50 to-amber-50" aria-labelledby="trending">
   <div className="section">

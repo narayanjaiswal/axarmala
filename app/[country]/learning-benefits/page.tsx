@@ -1,11 +1,16 @@
+import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { activities, subjects } from '@/lib/learning-activities';
 import Link from 'next/link';
 import { skills } from '@/lib/book-skills';
 
-export const metadata = {
+const pageMetadata = {
   title: 'Little Activities. Big Learning Benefits | Axarmala',
   description: 'Explore 10 Axarmala subjects and see how children practise memory, reasoning, creativity and empathy through activities you can try together.',
 };
+
+export async function generateMetadata({params}:{params:Promise<{country:string}>}) {
+  return { ...pageMetadata, alternates: await storefrontAlternates((await params).country, '/learning-benefits') };
+}
 
 export default async function LearningBenefits({params}:{params:Promise<{country:string}>}) {
   const {country}=await params;
@@ -18,7 +23,7 @@ export default async function LearningBenefits({params}:{params:Promise<{country
     <header className="rounded-3xl bg-gradient-to-br from-sky-100 via-teal-50 to-amber-50 px-5 py-10 text-center sm:p-14">
       <h1 className="text-4xl font-black text-navy sm:text-6xl">Little Activities.<br/><span className="text-teal-800">Big Learning Benefits</span></h1>
       <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">Your child reaches a dead end in a maze, pauses and tries another path. In that small moment, they’re practising how to stop, remember and rethink a plan.</p>
-      <Link className="btn mt-6 inline-block" href={home+'/shop?kind=BOOKS'}>Explore Activity Books →</Link>
+      <Link className="btn mt-6 inline-block" href={home+'/activity-books'}>Explore Activity Books →</Link>
     </header>
     <section aria-labelledby="subject-skills" className="my-10">
       <h2 id="subject-skills" className="text-center text-3xl font-black text-navy">What skills will your child practise in each subject?</h2>
@@ -59,7 +64,7 @@ export default async function LearningBenefits({params}:{params:Promise<{country
     <section className="mt-10 rounded-3xl bg-navy p-7 text-center text-white">
       <h2 className="text-2xl font-black">Start with one page</h2>
       <p className="my-4 text-blue-100">Let your child choose a topic. Try a free worksheet together, then look for the skills listed on each e-book page.</p>
-      <Link className="inline-block rounded-xl bg-lemon px-6 py-3 font-bold text-navy" href={home+'/shop?kind=FREE'}>Choose a free worksheet →</Link>
+      <Link className="inline-block rounded-xl bg-lemon px-6 py-3 font-bold text-navy" href={home+'/free-worksheets'}>Choose a free worksheet →</Link>
     </section>
     <p className="mt-6 text-center text-sm text-slate-600">Further reading for parents · <a className="text-teal-800 underline" href="https://developingchild.harvard.edu/resources/handouts-tools/activities-guide-enhancing-and-practicing-executive-function-skills/">Harvard Center on the Developing Child’s guide to practising executive function skills</a></p>
   </main>;

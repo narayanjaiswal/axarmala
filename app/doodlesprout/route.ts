@@ -113,8 +113,8 @@ export async function GET() {
       <h2 id="learning-title">Learning at home,<br>made <span>joyful!</span></h2>
       <p>${learningIntro}</p>
       <nav aria-label="Learning materials">
-        <a href="${home}/shop">Shop learning materials →</a>
-        <a href="${home}/shop?kind=FREE">Free worksheets</a>
+        <a href="${home}/learning-materials">Shop learning materials →</a>
+        <a href="${home}/free-worksheets">Free worksheets</a>
       </nav>
     </div>
     <img src="/home-storybook.svg" alt="" width="420" height="320" loading="lazy">

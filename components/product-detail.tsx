@@ -33,8 +33,15 @@ const details = cache(async (country:string,slug:string,preview:boolean) => {
   const image = p.coverUrl ? new URL(p.coverUrl,base).href : undefined;
   const format = {EBOOK:'E-book',WORKBOOK:'Workbook',WORKSHEET:'Worksheet',BUNDLE:'Book bundle'}[p.kind];
   const ages = 'Ages '+p.ageMin+'–'+p.ageMax;
-  const title = p.name+' | Printable '+format+' for '+ages;
-  const summary = format+' · '+ages+' · '+p.pages+(p.pages===1?' page. ':' pages. ')+p.description.replace(/\s+/g,' ').trim();
+  const bundle = p.kind === 'BUNDLE';
+  const free = p.kind === 'WORKSHEET' && price?.amount === 0;
+  const label = bundle ? 'Printable Workbook Bundle' : free ? 'Free PDF Worksheet' : 'Printable ' + format;
+  const title = p.name + ' | ' + (bundle && /bundle/i.test(p.name) ? 'Printable Workbooks' : label) + ' · ' + ages;
+  const pages = p.pages + (p.pages === 1 ? ' page' : ' pages');
+  const intro = p.description.replace(/\s+/g,' ').trim();
+  const summary = bundle
+    ? p.subject + ' workbook bundle for ages ' + p.ageMin + '–' + p.ageMax + '. ' + pages + ' of printable activities. ' + intro
+    : label + ' · ' + ages + ' · ' + pages + '. ' + intro;
   const description = summary.length > 160 ? summary.slice(0,157).replace(/\s+\S*$/,'')+'…' : summary;
   return {sheet,p,price,url,image,format,ages,title,description};
 });
@@ -42,10 +49,10 @@ const details = cache(async (country:string,slug:string,preview:boolean) => {
 export async function generateMetadata({params,searchParams}:Props) {
   const {country,slug} = await params;
   const {title,description,url,image,p} = await details(country,slug,(await searchParams).preview==='1');
-  if(!p.published || (await searchParams).preview==='1') return {title:'Draft preview',robots:{index:false,follow:false}};
+  if(!p.published || (await searchParams).preview === '1') return {title:'Draft preview',robots:{index:false,follow:false}};
   const images = image ? [{url:image,alt:p.name+' cover'}] : [];
-  return {title,description,alternates:await storefrontAlternates(country, '/' + productSection(p.kind) + '/' + encodeURIComponent(p.slug)),
-    openGraph:{title,description,url,images,siteName:'Axarmala'},
+  return {title,description,alternates:await storefrontAlternates(country,'/'+productSection(p.kind)+'/'+encodeURIComponent(p.slug)),
+    openGraph:{title,description,url,images,siteName:'Axarmala.com',locale:'en_'+country.toUpperCase(),type:'website' as const},
     twitter:{card:'summary_large_image' as const,title,description,images}};
 }
 
@@ -90,18 +97,34 @@ export default async function ProductDetail({params,searchParams,section}:Props 
   const discount = discountPercent(price);
   const available = !!p.pdfPath && !!price && price.amount > 0;
   const currency = price?.country.currency.toUpperCase();
+  const [categoryPath, categoryName] = p.kind === 'BUNDLE' ? ['bundled-books','Bundled Books']
+    : p.kind === 'WORKSHEET' ? (price?.amount === 0 ? ['free-worksheets','Free Worksheets'] : ['learning-materials','Learning Materials'])
+    : p.kind === 'WORKBOOK' ? ['learning-materials','Learning Materials'] : ['activity-books','Activity Books'];
+  const categoryUrl = '/' + country + '/' + categoryPath;
+  const breadcrumb = {
+    '@context':'https://schema.org','@type':'BreadcrumbList',
+    itemListElement: [
+      {'@type':'ListItem',position:1,name:'Home',item:new URL('/'+country,base).href},
+      {'@type':'ListItem',position:2,name:categoryName,item:new URL(categoryUrl,base).href},
+      {'@type':'ListItem',position:3,name:p.name,item:url},
+    ],
+  };
   const schema = {
     '@context':'https://schema.org','@type':'Product',name:p.name,sku:p.id,
-    url,image,description,category:format,brand:{'@type':'Brand',name:'Axarmala'},
+    url,image,description,category:p.kind==='BUNDLE'?'Printable Workbook Bundles':format,
+    audience:{'@type':'PeopleAudience',suggestedMinAge:p.ageMin,suggestedMaxAge:p.ageMax},
+    additionalProperty:[{'@type':'PropertyValue',name:'Subject',value:p.subject},
+      {'@type':'PropertyValue',name:'Pages',value:p.pages}],
+    brand:{'@type':'Brand',name:'Axarmala'},
     offers:available && price ? {'@type':'Offer',url,priceCurrency:currency,
       price:(price.amount/100).toFixed(2),availability:'https://schema.org/InStock'} : undefined
   };
   return <main className="section min-h-[75vh]">
-    {p.published && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,'\\u003c')}}/>}
+    {p.published && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify([breadcrumb,schema]).replace(/</g,'\\u003c')}}/>}
     {!p.published && <p className="mb-5 rounded-xl bg-amber-100 p-4 font-bold">Admin preview · Draft · Checkout disabled</p>}
     <nav aria-label="Breadcrumb" className="mb-7 flex flex-wrap gap-3 text-sm font-bold">
       <Link href={'/'+country}>Home</Link> ›
-      <Link href={'/'+country+'/shop'+(sheet?'?kind=FREE':p.kind==='EBOOK'?'?kind=BOOKS':'')}>{sheet?'Free Worksheets':p.kind==='EBOOK'?'Activity Books':'Shop'}</Link> ›
+      <Link href={categoryUrl}>{categoryName}</Link> ›
       <span aria-current="page" className="break-words text-slate-600">{p.name}</span>
     </nav>
     <article className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">

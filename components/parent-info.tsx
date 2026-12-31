@@ -7,7 +7,7 @@ export function ParentInfo({country}:{country:string}) {
     ['How do I choose a book for my child?',
       'Start with the age range and subject. Look at the sample pages, where available, and check “Skills Your Child Will Practise”. Can your child try the first activity with a little help?'],
     ['Can we try an activity for free?',
-      <>Yes. Choose a page from <Link className={linkStyle} href={`/${country}/shop?kind=FREE`}>Free Worksheets</Link>. If prompted, enter your email and the six-digit code we send you. Download a PDF or PNG without a password or payment.</>],
+      <>Yes. Choose a page from <Link className={linkStyle} href={`/${country}/free-worksheets`}>Free Worksheets</Link>. If prompted, enter your email and the six-digit code we send you. Download a PDF or PNG without a password or payment.</>],
     ['Which book format should I choose?',
       <>Choose <strong>E-Book</strong> for a downloadable, printable PDF or <strong>Digital Book</strong> to read online. Choose <strong>E-Book + Digital Book</strong> for both. No printed book is shipped.</>],
     ['Can I make a worksheet for my child?',
@@ -66,7 +66,7 @@ export function ParentInfo({country}:{country:string}) {
       <p className="mb-6 mt-3 leading-7">
         <strong>Try it together.</strong> Let your child choose a page. Do the first example together, then put down your pencil and ask, “How did you figure that out?” Let them teach you the next one.
       </p>
-      <Link className="mt-6 font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/shop?kind=BOOKS`}>Explore Activity Books →</Link>
+      <Link className="mt-6 font-extrabold text-teal-900 underline underline-offset-4" href={`/${country}/activity-books`}>Explore Activity Books →</Link>
     </section>
   </div>;
 }

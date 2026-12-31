@@ -15,7 +15,7 @@ const sections = {
   },
   BUNDLE: {
     title: 'Bundled Books',
-    copy: 'Explore a set of books that go together.',
+    copy: 'Choose a set by age and subject, then print a few pages at a time for short practice sessions at home.',
     benefits: [
       'Save planning time with several related books in one set.',
       'Let your child pick the next book to keep practice interesting.',
@@ -48,7 +48,7 @@ export function CollectionIntro({kind,country}:{kind:keyof typeof sections;count
     </nav>
     <header className={'flex flex-col-reverse items-center gap-3 overflow-hidden rounded-3xl border bg-gradient-to-r px-5 py-5 text-center sm:flex-row sm:justify-between sm:gap-6 sm:px-8 sm:text-left lg:px-12 '+theme}>
       <div className="max-w-2xl">
-        <h1 className="text-3xl font-black text-navy md:text-4xl lg:text-5xl">{title}</h1>
+        <h1 className="text-3xl font-black text-navy md:text-4xl lg:text-5xl">{kind==='BUNDLE'?'Printable Workbook Bundles for Kids':title}</h1>
         <p className="mt-3 text-base font-medium leading-relaxed text-slate-700 lg:text-lg">{copy}</p>
         <ul className="mx-auto mt-3 w-fit space-y-1.5 text-left text-sm font-semibold text-slate-800 sm:mx-0 lg:text-base">
           {benefits.map(benefit => (

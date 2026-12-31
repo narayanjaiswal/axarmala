@@ -18,9 +18,9 @@ export default async function AboutUs({params}:{params:Promise<{country:string}>
   const {country}=await params;
   const home='/'+country;
   const resources=[
-    {name:'Activity Books',icon:BookOpen,colour:'bg-teal-50',href:home+'/shop?kind=BOOKS',text:'Follow a favourite subject from page to page. Try a number puzzle, practise handwriting or explore a science question.'},
-    {name:'Bundled Books',icon:Layers,colour:'bg-amber-50',href:home+'/shop?kind=BUNDLE',text:'Choose a collection of books together. Let your child decide which one to open first and what to explore next.'},
-    {name:'Free Worksheets',icon:PencilLine,colour:'bg-sky-50',href:home+'/shop?kind=FREE',text:'Try one page before choosing a book. Sign in to download a PDF or image, with activities in English, Hindi and French.'},
+    {name:'Activity Books',icon:BookOpen,colour:'bg-teal-50',href:home+'/activity-books',text:'Follow a favourite subject from page to page. Try a number puzzle, practise handwriting or explore a science question.'},
+    {name:'Bundled Books',icon:Layers,colour:'bg-amber-50',href:home+'/bundled-books',text:'Choose a collection of books together. Let your child decide which one to open first and what to explore next.'},
+    {name:'Free Worksheets',icon:PencilLine,colour:'bg-sky-50',href:home+'/free-worksheets',text:'Try one page before choosing a book. Sign in to download a PDF or image, with activities in English, Hindi and French.'},
     {name:'DoodleSprout',icon:Sprout,colour:'bg-violet-50',href:'/doodlesprout',text:'Make a tracing sheet for your child. Pick letters, numbers or shapes, preview the page and print it at home.'},
   ];
   return <>

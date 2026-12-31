@@ -13,11 +13,11 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
   const worksheet = product.kind==='WORKSHEET' && price?.amount===0;
   const href = productPath(country,product);
   return <article className="card mx-auto flex w-full min-w-0 max-w-sm flex-col overflow-hidden">
-    <Link href={href} aria-label={`View details for ${product.name}`}
+    <Link prefetch={false} href={href} aria-label={`View details for ${product.name}`}
       className="group flex flex-1 flex-col focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy">
       <div className={'relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-gradient-to-br '+(worksheet?'flex items-center justify-center from-sky-100 via-emerald-50 to-amber-100':'from-sky-50 via-white to-amber-50')}>
         {product.coverUrl ? (
-          <img src={product.coverUrl} alt={product.name + ' cover'}
+          <img loading="lazy" decoding="async" src={product.coverUrl} alt={product.name + ' cover'}
             className={worksheet?'h-[94%] w-auto rounded-md bg-white object-contain shadow-md ring-1 ring-slate-900/10 motion-safe:transition-transform motion-safe:group-hover:scale-[1.025]':'absolute inset-0 h-full w-full object-cover object-top'} />
         ) : (
           <span aria-hidden className="absolute inset-0 grid place-items-center text-7xl">📚</span>
@@ -40,7 +40,7 @@ export function ProductCard({product,country}:{product:CardProduct;country:strin
       </div>
     </Link>
     {price?.amount !== 0 && <div className="px-2 pb-4">
-      {product.kind!=='WORKSHEET'&&<p className="mb-2 text-center text-xs font-bold text-slate-600">E-Book · <Link className="underline" href={href}>Choose format</Link></p>}
+      {product.kind!=='WORKSHEET'&&<p className="mb-2 text-center text-xs font-bold text-slate-600">E-Book · <Link prefetch={false} className="underline" href={href}>Choose format</Link></p>}
       <ProductActions add={addBook} id={product.id} country={country} returnPath={href}
         ready={!!product.pdfPath && !!price && price.amount>0} priced={!!price}/>
     </div>}

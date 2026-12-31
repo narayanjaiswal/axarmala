@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { icons } from './menu-icons';
 
+import { categoryPaths } from '@/lib/categories';
+
 const choices = [
   {
     title: 'Activity Books', kind: 'BOOKS', prompt: 'Practise a skill',
@@ -27,7 +29,7 @@ export function LearningStyles({country}:{country:string}) {
       <p className="mx-auto mt-3 max-w-xl text-center text-slate-600">What would you like to do with your child today?</p>
       <div className="mt-7 grid gap-5 md:grid-cols-3">
         {choices.map(({title,kind,prompt,description,action,theme,ink,button})=>(
-          <Link key={kind} href={`/${country}/shop?kind=${kind}`}
+          <Link key={kind} href={`/${country}/${categoryPaths[kind]}`}
             className={`group flex flex-col overflow-hidden rounded-3xl border-2 shadow-sm hover:shadow-lg focus-visible:outline-offset-4 focus-visible:outline-teal-700 motion-safe:transition motion-safe:hover:-translate-y-1 ${theme}`}>
             <div className="flex items-center justify-between gap-2 px-5 md:flex-col-reverse md:gap-0 md:pb-4">
               <span className={`rounded-full bg-white/90 px-3 py-1 text-sm font-extrabold ${ink}`}>{prompt}</span>

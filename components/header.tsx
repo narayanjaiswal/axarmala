@@ -12,9 +12,9 @@ export async function Header({ country }: { country: string }) {
   const currency = (store?.currency ?? 'usd').toUpperCase();
   const items: NavItem[] = [
     { label: 'Home', href: '/' + country },
-    { label: 'Activity Books', href: '/' + country + '/shop?kind=BOOKS' },
-    { label: 'Bundled Books', href: '/' + country + '/shop?kind=BUNDLE' },
-    { label: 'Free Worksheets', href: '/' + country + '/shop?kind=FREE' },
+    { label: 'Activity Books', href: '/' + country + '/activity-books' },
+    { label: 'Bundled Books', href: '/' + country + '/bundled-books' },
+    { label: 'Free Worksheets', href: '/' + country + '/free-worksheets' },
     { label: 'DoodleSprout', href: '/doodlesprout' },
   ];
   return (

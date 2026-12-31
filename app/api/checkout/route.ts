@@ -1,6 +1,8 @@
+import type Stripe from 'stripe';
+import { checkoutProduct, checkoutBrand, brandingRejected } from '@/lib/checkout-summary';
 import { money } from '@/lib/countries';
 import { cancelUrl } from '@/lib/checkout-cancellation';
-import {baseId,formatOf,labels,quote,validKey} from '@/lib/formats';
+import {baseId,formatOf,quote,validKey} from '@/lib/formats';
 import {digitalRate,ensureDigital} from '@/lib/digital';
 import { productPath } from '@/lib/product-path';
 import { guestReady } from '@/lib/guest-account';
@@ -30,8 +32,31 @@ const order=await db.order.create({data:{userId:user?.id ?? null,email:user?.ema
 const cancelPath = data.source === 'product' && items.length === 1
   ? productPath(country.code,items[0].product)
   : '/'+country.code+'/cart';
-const session=await stripe().checkout.sessions.create({ui_mode:'hosted',mode:'payment',...(user ? {customer_email:user.email} : {
-  custom_text:{submit:{message:'After payment, we will use your email to create or find your Axarmala account for your learning library.'}}
-}),client_reference_id:order.id,metadata:{orderId:order.id,country:country.code,guest:user?'no':'yes'},line_items:items.map(({product:p,price})=>({quantity:1,price_data:{currency,unit_amount:price.amount,product_data:{name:p.name,description:`${labels[formats.get(p.id)!]} · Ages ${p.ageMin}–${p.ageMax}`}}})),success_url:`${site}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,cancel_url:cancelUrl(site,order.id,cancelPath)},{idempotencyKey:"checkout-"+order.id});
+const sessions = stripe().checkout.sessions;
+const params: Stripe.Checkout.SessionCreateParams = {
+  ui_mode: 'hosted',
+  mode: 'payment',
+  ...(user ? { customer_email: user.email } : {
+    custom_text: {submit: {message: 'After payment, we’ll use your email to create or find your Axarmala account so you can access your books.'}},
+  }),
+  client_reference_id: order.id,
+  metadata: {orderId: order.id, country: country.code, guest: user ? 'no' : 'yes'},
+  line_items: items.map(({product, price}) => ({
+    quantity: 1,
+    price_data: {
+      currency,
+      unit_amount: price.amount,
+      product_data: checkoutProduct(product, formats.get(product.id)!, site),
+    },
+  })),
+  success_url: site + '/checkout/success?session_id={CHECKOUT_SESSION_ID}',
+  cancel_url: cancelUrl(site, order.id, cancelPath),
+};
+const branded = {...params, branding_settings: checkoutBrand(site)};
+const key = 'checkout-' + order.id;
+const session = await sessions.create(branded, {idempotencyKey: key}).catch(error => {
+  if (!brandingRejected(error)) throw error;
+  return sessions.create(params, {idempotencyKey: key + '-default-brand'});
+});
 if(!session.url)throw new Error("Stripe did not return a checkout URL");
 await db.order.update({where:{id:order.id},data:{stripeSessionId:session.id}});return NextResponse.json({url:session.url})}catch(error){await db.order.update({where:{id:order.id},data:{status:'FAILED'}});throw error}}catch(e){console.error('checkout',e);return NextResponse.json({error:e instanceof z.ZodError?'Invalid checkout information':'Unable to start checkout'},{status:400})}}

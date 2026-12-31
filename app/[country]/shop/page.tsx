@@ -11,7 +11,7 @@ export default async function Shop(props: CatalogueProps) {
       if (Array.isArray(value)) value.forEach(v => query.append(key,v));
       else if (value) query.set(key,value);
     }
-    const path = kind ? categoryPaths[kind] : categoryPaths.ALL;
+    const path = kind === 'BOOKS' || kind === 'FREE' || kind === 'BUNDLE' ? categoryPaths[kind] : categoryPaths.ALL;
     permanentRedirect('/'+country+'/'+path+(query.size ? '?'+query : ''));
   }
   return <Catalogue {...props}/>;

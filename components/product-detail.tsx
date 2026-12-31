@@ -1,3 +1,4 @@
+import { HomeLearning } from './home-learning';
 import { storefrontAlternates } from '@/lib/storefront-alternates';
 import { Heart, BookOpen } from 'lucide-react';
 import {bookSkills,skills} from '@/lib/book-skills';
@@ -119,7 +120,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
     offers:available && price ? {'@type':'Offer',url,priceCurrency:currency,
       price:(price.amount/100).toFixed(2),availability:'https://schema.org/InStock'} : undefined
   };
-  return <main className="section min-h-[75vh]">
+  return <><main className="section min-h-[75vh]">
     {p.published && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify([breadcrumb,schema]).replace(/</g,'\\u003c')}}/>}
     {!p.published && <p className="mb-5 rounded-xl bg-amber-100 p-4 font-bold">Admin preview · Draft · Checkout disabled</p>}
     <nav aria-label="Breadcrumb" className="mb-7 flex flex-wrap gap-3 text-sm font-bold">
@@ -163,7 +164,7 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         <fieldset disabled={!p.published} className="card min-w-0 mt-6 p-5">
           {sheet ? <WorksheetDownloads slug={sheet.slug} initial={await reader()}/> : (available || (p.pdfPath && rate)) ? <>
             <ProductActions add={addBook} id={p.id} country={country} returnPath={productPath(country,p)} ready priced options={p.kind==='WORKSHEET'?undefined:{base:price&&price.amount>0?{amount:price.amount,country:{currency:price.country.currency}}:undefined,rate}}/>
-            <p className="mt-4 text-sm text-slate-600">Pay securely with Stripe. Find your purchase in your learning library after payment is confirmed.</p>
+            <p className="mt-4 text-sm text-slate-600">Pay by Card &amp; UPI with Stripe security. Find your purchase in your learning library after payment is confirmed.</p>
           </> : price?.amount === 0 ? <p>Free · Paid checkout does not apply.</p> :
             <ProductActions add={addBook} id={p.id} country={country} returnPath={productPath(country,p)} ready={false} priced={!!price}/>}
         </fieldset>
@@ -185,5 +186,6 @@ export default async function ProductDetail({params,searchParams,section}:Props 
         </div>
       </section>
     ))}
-  </main>;
+  </main>
+  <HomeLearning country={country} /></>;
 }

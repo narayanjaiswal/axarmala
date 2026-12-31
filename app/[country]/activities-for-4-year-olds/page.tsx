@@ -1,0 +1,10 @@
+import { WorksheetGuide, guideMetadata, type GuideProps } from '@/components/worksheet-guide';
+
+const path = 'activities-for-4-year-olds';
+export function generateMetadata(props: GuideProps) {
+  return guideMetadata(props, path);
+}
+
+export default function Page(props: GuideProps) {
+  return <WorksheetGuide {...props} path={path}/>;
+}

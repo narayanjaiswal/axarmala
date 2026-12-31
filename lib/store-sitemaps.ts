@@ -1,3 +1,4 @@
+import { guides } from './worksheet-guides';
 import { db } from './db';
 import { productPath } from './product-path';
 import { freeWorksheets } from './free-worksheets';
@@ -39,6 +40,9 @@ export async function storeSitemap(group: Group) {
     urls.set('/doodlesprout', undefined);
     // These are the primary navigation destinations, not arbitrary filter permutations.
     for (const { code } of countries) {
+      for (const guide of guides) {
+        if (guide.group !== 'india' || code === 'in') urls.set('/'+code+'/'+guide.path, undefined);
+      }
       for (const suffix of ['', '/activity-books', '/bundled-books', '/free-worksheets',
         '/learning-materials', '/about-us', '/learning-benefits']) urls.set('/' + code + suffix, undefined);
     }

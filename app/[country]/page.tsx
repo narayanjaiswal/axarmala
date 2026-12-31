@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { FamilyBenefits } from '@/components/family-benefits';
@@ -13,6 +14,31 @@ const key=(value:string)=>clean(value).toLowerCase().replace(/^arts?\s*(?:&|and)
   .replace(/^(french|hindi|english)(?: language)?$/, '$1 language')
   .replace(/^(math|mathematics)$/, 'maths');
 import {productSubjects as pinned} from '@/lib/product-subjects';
+
+export async function generateMetadata({params}: {
+  params: Promise<{country: string}>;
+}): Promise<Metadata> {
+  const {country} = await params;
+  if (!/^[a-z]{2}$/i.test(country)) return {};
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://axarmala.com').origin;
+  const canonical = origin + '/' + country.toLowerCase();
+  const title = 'Printable Activity Books & Free Worksheets for Kids | Axarmala';
+  const description = 'Explore printable activity books, digital books and free worksheets for ages 3–10. Practise maths, English, Hindi and more with hands-on activities at home.';
+  const images = [{
+    url: origin + '/storytime-adventures-banner.png',
+    alt: 'Axarmala activity books and worksheets for kids',
+  }];
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: 'website', siteName: 'Axarmala.com', locale: 'en_' + country.toUpperCase(),
+      url: canonical, title, description, images,
+    },
+    twitter: { card: 'summary_large_image', title, description, images },
+  };
+}
 
 export default async function Home({params,searchParams}:{
   params:Promise<{country:string}>;

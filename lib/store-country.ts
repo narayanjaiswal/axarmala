@@ -29,7 +29,7 @@ export function detectCountryCode(h: Headers): string | undefined {
 }
 
 /**
- * The storefront country for the current request. Visitors cannot choose it:
+ * Local market for root routing, suggestions and server-side checkout:
  * it is the detected country when that storefront is enabled, otherwise the
  * United States (USD) storefront.
  */

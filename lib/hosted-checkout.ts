@@ -1,10 +1,10 @@
 type Selection = {country:string; productIds:string[]; source:'cart'|'product'};
 const key = 'axarmala-pending-checkout';
 
-export async function openCheckout(selection:Selection, resume=false) {
+export async function openCheckout(selection:Selection, resume=false, confirmedQuote?:string): Promise<void> {
   const response = await fetch('/api/checkout', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(selection)
+    body:JSON.stringify({...selection, confirmedQuote})
   });
   if (response.status === 401 && !resume) {
     sessionStorage.setItem(key, JSON.stringify({selection, expires:Date.now()+15*60*1000}));
@@ -12,6 +12,12 @@ export async function openCheckout(selection:Selection, resume=false) {
     return;
   }
   const data = await response.json();
+  if (response.status === 409 && data.quoteKey) {
+    if (!window.confirm(`Checkout pricing for ${data.market}\nTotal to pay: ${data.total}\n\nContinue to Stripe?`)) {
+      throw new Error('Checkout cancelled. No payment was taken.');
+    }
+    return openCheckout(selection, resume, data.quoteKey);
+  }
   if (!response.ok || !data.url) throw new Error(data.error || 'Checkout unavailable');
   location.assign(data.url);
 }

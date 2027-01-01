@@ -1,7 +1,27 @@
 'use client';
 
+import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+
+function PasswordField({ name, label }: { name: string; label: string }) {
+  const [visible, setVisible] = useState(false);
+  const id = 'reset-' + name;
+  const Icon = visible ? EyeOff : Eye;
+  return <div>
+    <label htmlFor={id} className="font-bold">{label}</label>
+    <div className="relative mt-1">
+      <input id={id} className="input !pr-12" type={visible ? 'text' : 'password'}
+        name={name} required minLength={12} maxLength={72} autoComplete="new-password"/>
+      <button type="button" aria-controls={id}
+        aria-label={(visible ? 'Hide ' : 'Show ') + (name === 'password' ? 'new password' : 'password confirmation')}
+        onClick={() => setVisible(value => !value)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-navy focus-visible:ring-2 focus-visible:ring-navy">
+        <Icon size={20} aria-hidden="true"/>
+      </button>
+    </div>
+  </div>;
+}
 
 export function PasswordReset({ mode }: { mode: 'self' | 'request' | 'admin' | 'reset' }) {
   const [busy, setBusy] = useState(false);
@@ -47,10 +67,8 @@ export function PasswordReset({ mode }: { mode: 'self' | 'request' | 'admin' | '
     </> : <form onSubmit={submit} className="grid gap-4">
       {reset ? <>
         <p>Use at least 12 characters.</p>
-        {['password','confirm'].map(name => <label key={name} className="font-bold">
-          {name === 'password' ? 'New password' : 'Confirm new password'}
-          <input className="input mt-1" type="password" name={name} required minLength={12} maxLength={72} autoComplete="new-password"/>
-        </label>)}
+        <PasswordField name="password" label="New password"/>
+        <PasswordField name="confirm" label="Confirm new password"/>
       </> : mode === 'self' ? <p>We’ll email a password reset link to your account address.</p> :
         <label className="font-bold">{mode === 'admin' ? 'Parent email address' : 'Email used for your Axarmala account'}
           <input className="input mt-1" type="email" name="email" maxLength={254} required autoComplete={standalone ? 'email' : 'off'}/>

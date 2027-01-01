@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { worksheetDb } from '@/lib/worksheet-access';
-import { emailHeader } from '@/lib/email-header';
+import { passwordResetEmail } from '@/lib/password-reset-email';
 import { getUser } from '@/lib/auth';
 
 const request = z.discriminatedUnion('action', [
@@ -38,18 +38,11 @@ async function deliver(email: string, origin: string) {
   link.hash = new URLSearchParams({ id: user.id, expires: String(expires),
     proof: sign(user.id, user.email, user.passwordHash, expires) }).toString();
   const sender = { name: 'Axarmala', email: 'care@axarmala.com' };
-  const note = 'This link expires in 30 minutes. If you didn’t request a password reset, you can ignore this email.';
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST', signal: AbortSignal.timeout(7000),
     headers: { 'api-key': process.env.BREVO_API_KEY!.trim(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ sender, replyTo: sender, to: [{ email: user.email }],
-      subject: 'Reset your Axarmala password',
-      textContent: 'Choose a new password for your Axarmala account.\n' + link.href + '\n\n' + note,
-      htmlContent: `<table role="presentation" align="center" width="100%" style="max-width:560px;font:16px Arial;color:#193455">
-        ${emailHeader(origin)}<tr><td style="padding:24px">
-        <h2>Reset your password</h2><p>Choose a new password to get back to your family’s library.</p>
-        <p style="margin:30px 0"><a style="background:#12675f;color:white;padding:14px 22px;border-radius:24px" href="${link.href.replace(/&/g,'&amp;')}">Choose a new password</a></p>
-        <p>${note}</p><p>Axarmala.com · care@axarmala.com</p></td></tr></table>`
+      ...passwordResetEmail(link)
     })
   });
   if (!response.ok) throw new Error('Reset delivery failed');

@@ -1,3 +1,4 @@
+import { PasswordReset } from '@/components/password-reset';
 import {productSubjects} from '@/lib/product-subjects';
 import {access} from '@/lib/digital';import {labels} from '@/lib/formats';
 import {DigitalPrices} from './digital-prices';
@@ -140,4 +141,4 @@ const paid=orders.filter(o=>o.status==='PAID');const editing=products.find(p=>p.
       <td className="p-3">{o.status}</td>
     </tr>)}</tbody>
   </table></div>
-</>}</main></div></div>}
+</>}{tab==='overview'&&<PasswordReset mode="admin"/>}</main></div></div>}

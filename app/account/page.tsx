@@ -1,3 +1,4 @@
+import { PasswordReset } from '@/components/password-reset';
 import {access} from '@/lib/digital';
 import {labels} from '@/lib/formats';
 import {redirect} from 'next/navigation';
@@ -87,6 +88,7 @@ export default async function Account(){
           <ul className="space-y-2 pb-4">{o.items.map(item=><li key={item.id} className="break-words rounded-xl bg-slate-50 p-3">{item.name} · {labels[format(item.id)]}</li>)}</ul>
         </details>):<p>No orders yet.</p>}
       </section>
+      {!user.isAdmin && <PasswordReset mode="self"/>}
     </main>
   </div>;
 }

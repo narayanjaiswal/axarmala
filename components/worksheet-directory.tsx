@@ -4,7 +4,7 @@ import { guides } from '@/lib/worksheet-guides';
 const groups = [
   ['subject','Browse by subject','bg-teal-50 border-teal-100'],
   ['age','Browse by age','bg-amber-50 border-amber-100'],
-  ['india','India-specific worksheets','bg-indigo-50 border-indigo-100'],
+  ['india','Year-wise/Class-wise worksheets','bg-indigo-50 border-indigo-100'],
 ];
 
 export function WorksheetDirectory({country}:{country:string}) {
